@@ -58,6 +58,16 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:700}
 .toast{min-height:1.4em;font-size:14px;color:var(--mute)}
 footer{margin-top:40px;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.cmp{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+.cmp th,.cmp td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cmp th:first-child,.cmp td:first-child{text-align:left;white-space:normal}
+.cmp thead th{font-size:13px;color:var(--mute);font-weight:700}
+.cmp td small{display:block;color:var(--mute);font-size:12px;white-space:normal}
+.cmp .hi{color:var(--red);font-weight:900}.cmp .lo{color:#2f7fb8;font-weight:900}
+.traits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:20px}
+.trait{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.trait h3{margin:0 0 8px;font-size:19px}.trait ul{margin:0;padding-left:1.2em}.trait li{margin:5px 0}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--felt)}
 </style>
 </head>
 <body>
@@ -68,6 +78,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" id="t1" aria-selected="true" aria-controls="p1">① 強いAIの牌譜を追う</button>
   <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">② 自分の牌譜をAIで検討</button>
+  <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 打ち筋を比べる</button>
 </div>
 
 <section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
@@ -101,6 +112,20 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
   <div class="aicards" id="aicards"></div>
   <p class="toast" id="toast" aria-live="polite"></p>
   <div class="view" id="view2"></div>
+</section>
+
+<section class="panel" id="p3" role="tabpanel" aria-labelledby="t3">
+  <div class="felt">
+    <h2>Miai B と zero-test2 の打ち筋を比べる</h2>
+    <p class="note">RiichiLab の牌譜をこのブラウザで読み込んで集計します。基準として、同じ卓にいた相手（他のボット）の平均も並べます。</p>
+    <div class="row">
+      <label for="nGames">集計する対局数（各AI）</label>
+      <select id="nGames"><option value="30">30局</option><option value="60" selected>60局</option><option value="120">120局</option><option value="999">取れるだけ</option></select>
+      <button class="btn go" id="runStyle">集計する</button>
+    </div>
+    <p class="note" id="styleSt">Miai B は直近7日の対局から、zero-test2 は全261局（2026年7月29〜31日）から、新しい順に取ります。</p>
+  </div>
+  <div id="styleOut"></div>
 </section>
 
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
@@ -230,11 +255,136 @@ $('#load2').addEventListener('click',()=>{
   st.textContent='形式を判定できませんでした。雀魂URL・天鳳JSON・MJAIのどれかを貼ってください。';
 });
 
+/* ===== ③ 打ち筋を比べる ===== */
+const HONS2='ESWNPFC';
+const tIdx=p=>{const h=HONS2.indexOf(p);if(h>=0)return 27+h;return 'mps'.indexOf(p[1])*9+(+p[0])-1};
+const shC=new Map();
+function shanten(c,melds){
+  const key=c.join('')+melds;if(shC.has(key))return shC.get(key);
+  let best=8;
+  const dfs=(i,m,t,pr)=>{
+    while(i<34&&!c[i])i++;
+    if(i===34){const mm=m+melds,tt=Math.min(t,4-mm);const s=8-2*mm-tt-pr;if(s<best)best=s;return}
+    if(c[i]>=3){c[i]-=3;dfs(i,m+1,t,pr);c[i]+=3}
+    const sq=i<27&&i%9<=6;
+    if(sq&&c[i+1]&&c[i+2]){c[i]--;c[i+1]--;c[i+2]--;dfs(i,m+1,t,pr);c[i]++;c[i+1]++;c[i+2]++}
+    if(c[i]>=2){c[i]-=2;if(!pr)dfs(i,m,t,1);dfs(i,m,t+1,pr);c[i]+=2}
+    if(i<27&&i%9<=7&&c[i+1]){c[i]--;c[i+1]--;dfs(i,m,t+1,pr);c[i]++;c[i+1]++}
+    if(sq&&c[i+2]){c[i]--;c[i+2]--;dfs(i,m,t+1,pr);c[i]++;c[i+2]++}
+    c[i]--;dfs(i+1,m,t,pr);c[i]++;
+  };
+  dfs(0,0,0,0);
+  if(melds===0){let pairs=0,kinds=0,ty=0,typ=0;for(let i=0;i<34;i++){if(c[i])kinds++;if(c[i]>=2)pairs++;const term=i>=27||i%9===0||i%9===8;if(term&&c[i]){ty++;if(c[i]>=2)typ=1}}
+    best=Math.min(best,6-pairs+Math.max(0,7-kinds),13-ty-typ)}
+  if(shC.size>200000)shC.clear();shC.set(key,best);return best;
+}
+const K=['games','rankSum','r1','r4','kyoku','hora','tsumo','horaPts','houju','houjuPts','reach','reachJun','oikake','furo','furoHora','mzTenpai','mzTenpaiReach','pushN','pushDanger','first','firstHonor','ryukyoku','ryuTenpai'];
+const newAgg=()=>Object.fromEntries(K.map(k=>[k,0]));
+/* 1半荘の牌譜から、席ごとの集計値を返す */
+function gameStats(text){
+  const ev=text.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>JSON.parse(l));
+  const st0=ev.find(e=>e.type==='start_kyoku');const N=st0.tehais.length;
+  const S=[...Array(N)].map(newAgg);S.forEach(s=>s.games=1);
+  let scores=st0.scores.slice(),hand,melds,menzen,reach,reachPend,rivers,safe,jun,discN,tenRec,called,lastStartScores;
+  for(const e of ev){switch(e.type){
+    case 'start_kyoku':
+      scores=e.scores.slice();lastStartScores=e.scores.slice();
+      hand=e.tehais.map(h=>{const c=Array(34).fill(0);for(const p of h)if(p!=='?')c[tIdx(p)]++;return c});
+      melds=Array(N).fill(0);menzen=Array(N).fill(true);reach=Array(N).fill(false);reachPend=Array(N).fill(false);
+      rivers=[...Array(N)].map(()=>new Set());safe=[...Array(N)].map(()=>new Set());discN=Array(N).fill(0);tenRec=Array(N).fill(false);called=Array(N).fill(false);
+      S.forEach(s=>s.kyoku++);break;
+    case 'tsumo':hand[e.actor][tIdx(e.pai)]++;break;
+    case 'reach':reachPend[e.actor]=true;break;
+    case 'reach_accepted':{const a=e.actor;reach[a]=true;S[a].reach++;S[a].reachJun+=discN[a];if(reach.some((r,i)=>r&&i!==a))S[a].oikake++;
+      if(e.scores)scores=e.scores.slice();else scores[a]-=1000;
+      safe[a]=new Set(rivers[a]);break}
+    case 'dahai':{const a=e.actor,x=tIdx(e.pai);
+      // 1打目の字牌率
+      if(discN[a]===0){S[a].first++;if(x>=27)S[a].firstHonor++}
+      // 他家リーチ中の押し（現物以外を切った割合）
+      const rs=reach.map((r,i)=>r&&i!==a?i:-1).filter(i=>i>=0);
+      if(rs.length&&!reach[a]&&!reachPend[a]){S[a].pushN++;if(rs.some(r=>!safe[r].has(x)))S[a].pushDanger++}
+      hand[a][x]--;discN[a]++;
+      // 門前で初めて聴牌したときにリーチしたか
+      if(menzen[a]&&!tenRec[a]&&!reach[a]&&shanten(hand[a],melds[a])===0){tenRec[a]=true;S[a].mzTenpai++;if(reachPend[a])S[a].mzTenpaiReach++}
+      reachPend[a]=false;rivers[a].add(x);for(let i=0;i<N;i++)if(reach[i])safe[i].add(x);
+      break}
+    case 'chi':case 'pon':case 'daiminkan':{const a=e.actor;for(const p of e.consumed)hand[a][tIdx(p)]--;melds[a]++;menzen[a]=false;if(!called[a]){called[a]=true;S[a].furo++}break}
+    case 'ankan':{const a=e.actor;for(const p of e.consumed)hand[a][tIdx(p)]--;melds[a]++;break}
+    case 'kakan':{hand[e.actor][tIdx(e.pai)]--;break}
+    case 'hora':{const a=e.actor,tg=e.target;S[a].hora++;S[a].horaPts+=e.deltas[a];if(a===tg)S[a].tsumo++;else{S[tg].houju++;S[tg].houjuPts+=-e.deltas[tg]}if(called[a])S[a].furoHora++;
+      if(e.scores)scores=e.scores.slice();else scores=scores.map((v,i)=>v+e.deltas[i]);break}
+    case 'ryukyoku':{S.forEach(s=>s.ryukyoku++);const d=e.deltas||Array(N).fill(0);
+      // 流局時の聴牌：ノーテン罰符で点が増えた側＝聴牌。全員同点（0）のときは手牌から判定
+      for(let i=0;i<N;i++){const ten=d.some(v=>v)?d[i]>0:shanten(hand[i],melds[i])===0;if(ten)S[i].ryuTenpai++}
+      if(e.scores)scores=e.scores.slice();else scores=scores.map((v,i)=>v+d[i]);break}
+    case 'end_game':if(e.scores)scores=e.scores.slice();break;
+  }}
+  const order=[...Array(N).keys()].sort((a,b)=>scores[b]-scores[a]||a-b);
+  order.forEach((seat,r)=>{S[seat].rankSum+=r+1;if(r===0)S[seat].r1++;if(r===N-1)S[seat].r4++});
+  return S;
+}
+const addAgg=(A,s)=>{for(const k of K)A[k]+=s[k]};
+const pct=(a,b)=>b?a/b*100:NaN;
+const METRICS=[
+  {k:'avgRank',l:'平均順位',f:A=>A.rankSum/A.games,fmt:v=>v.toFixed(2),low:'順位が良い',lowGood:true},
+  {k:'r1',l:'1位率',f:A=>pct(A.r1,A.games),fmt:v=>v.toFixed(1)+'%'},
+  {k:'r4',l:'4位率',f:A=>pct(A.r4,A.games),fmt:v=>v.toFixed(1)+'%'},
+  {k:'hora',l:'和了率',f:A=>pct(A.hora,A.kyoku),fmt:v=>v.toFixed(1)+'%',hi:'和了率が高い（よく和了る）',lo:'和了率は低め'},
+  {k:'houju',l:'放銃率',f:A=>pct(A.houju,A.kyoku),fmt:v=>v.toFixed(1)+'%',hi:'放銃が多い（押し気味）',lo:'放銃が少ない（守備が堅い）'},
+  {k:'reach',l:'立直率',sub:'局数あたり',f:A=>pct(A.reach,A.kyoku),fmt:v=>v.toFixed(1)+'%',hi:'リーチをよく打つ',lo:'リーチは控えめ'},
+  {k:'furo',l:'副露率',sub:'1回以上鳴いた局',f:A=>pct(A.furo,A.kyoku),fmt:v=>v.toFixed(1)+'%',hi:'よく鳴く（スピード重視）',lo:'門前で進めがち（鳴きが少ない）'},
+  {k:'dama',l:'ダマ率',sub:'門前で初めて聴牌したとき、リーチしなかった割合',f:A=>100-pct(A.mzTenpaiReach,A.mzTenpai),fmt:v=>v.toFixed(1)+'%',hi:'門前聴牌でもダマにしがち（打点・待ち・状況で選ぶ）',lo:'門前聴牌はほぼ即リーチ'},
+  {k:'reachJun',l:'平均リーチ巡目',sub:'リーチ宣言までの打牌数',f:A=>A.reach?A.reachJun/A.reach:NaN,fmt:v=>v.toFixed(1)+'巡',hi:'リーチが遅め（手作り型）',lo:'リーチが早い'},
+  {k:'oikake',l:'追っかけリーチ率',sub:'リーチのうち、他家リーチ後に打ったもの',f:A=>pct(A.oikake,A.reach),fmt:v=>v.toFixed(1)+'%',hi:'他家リーチにも追っかけて勝負する',lo:'他家リーチ後のリーチは少ない'},
+  {k:'push',l:'リーチ者への押し率',sub:'他家リーチ中の打牌のうち、現物以外を切った割合',f:A=>pct(A.pushDanger,A.pushN),fmt:v=>v.toFixed(1)+'%',hi:'リーチを受けても押す',lo:'リーチを受けると降りが早い'},
+  {k:'horaPts',l:'平均和了収支',sub:'和了1回あたりの得点（本場・供託込み）',f:A=>A.hora?A.horaPts/A.hora:NaN,fmt:v=>Math.round(v).toLocaleString()+'点',hi:'打点が高い',lo:'打点は低め（安く速く）'},
+  {k:'houjuPts',l:'平均放銃失点',f:A=>A.houju?A.houjuPts/A.houju:NaN,fmt:v=>Math.round(v).toLocaleString()+'点',hi:'放銃1回の失点が大きい',lo:'放銃しても失点が小さい（安い手に差し込む）'},
+  {k:'tsumo',l:'ツモ和了率',sub:'和了のうちツモの割合',f:A=>pct(A.tsumo,A.hora),fmt:v=>v.toFixed(1)+'%'},
+  {k:'furoHora',l:'鳴き和了率',sub:'和了のうち鳴いていた割合',f:A=>pct(A.furoHora,A.hora),fmt:v=>v.toFixed(1)+'%',hi:'和了の多くが鳴き手',lo:'和了の多くが門前'},
+  {k:'ryuTenpai',l:'流局時聴牌率',f:A=>pct(A.ryuTenpai,A.ryukyoku),fmt:v=>v.toFixed(1)+'%',hi:'流局まで粘って聴牌を取る',lo:'流局時は降りていることが多い'},
+  {k:'firstHonor',l:'第一打の字牌率',f:A=>pct(A.firstHonor,A.first),fmt:v=>v.toFixed(1)+'%',hi:'第一打は字牌から切りがち',lo:'第一打で数牌（端牌など）から切ることが多い'}];
+async function fetchLog(g){const base=new Date(g.d+'T00:00:00');
+  for(const off of[0,-1,1]){const dt=new Date(base);dt.setDate(dt.getDate()+off);const d=ymdLocal(dt).replace(/-/g,'/');const r=await fetch(LOG(d,g.id));if(r.ok)return await gunzipText(await r.arrayBuffer())}
+  return null}
+async function gamesFor(B,n){
+  if(B.file){const j=await (await fetch(B.file)).json();return j.rows.slice(0,n).map(row=>{const [id,at,ps]=row.split('|');return {id,d:`${at.slice(0,4)}-${at.slice(4,6)}-${at.slice(6,8)}`,p:ps.split(',').map(i=>j.names[+i])}})}
+  const out=[];for(let i=0;i<=7&&out.length<n;i++){const dt=new Date();dt.setDate(dt.getDate()-i);const d=ymdLocal(dt);let m=null;try{m=await namesFor(d)}catch(e){}if(!m)continue;
+    for(const [id,v] of Object.entries(m)){const p=v.split('|');if(p.length===4&&p.includes(B.n))out.push({id,d,p})}}
+  return out.slice(0,n)}
+$('#runStyle').addEventListener('click',async e=>{
+  const btn=e.currentTarget,n=+$('#nGames').value,st=$('#styleSt'),out=$('#styleOut');btn.disabled=true;out.innerHTML='';
+  const res={},base=newAgg(),cnt={};
+  try{
+    for(const B of BOTS){st.textContent=`${B.n} の対局を集めています…`;
+      const gs=await gamesFor(B,n);const A=newAgg();let done=0,miss=0,i=0;
+      const work=async()=>{while(i<gs.length){const g=gs[i++];try{const t=await fetchLog(g);if(!t){miss++;continue}const S=gameStats(t);
+        S.forEach((s,seat)=>{if(g.p[seat]===B.n)addAgg(A,s);else if(!BOTS.some(b=>b.n===g.p[seat]))addAgg(base,s)})}catch(err){miss++}done++;st.textContent=`${B.n}：${done}/${gs.length}局を集計中…`}};
+      await Promise.all([work(),work(),work(),work(),work(),work()]);
+      res[B.n]=A;cnt[B.n]={ok:A.games,miss}}
+  }catch(err){st.innerHTML=netErrMsg('牌譜');btn.disabled=false;return}
+  btn.disabled=false;
+  if(!BOTS.every(B=>res[B.n].games)){st.textContent='集計できる対局がありませんでした。時間をおいて試してください。';return}
+  st.textContent=BOTS.map(B=>`${B.n} ${cnt[B.n].ok}局（${res[B.n].kyoku}局分の局）`).join('・')+`、同卓相手 延べ${base.games}人分を集計しました。`;
+  const cols=[...BOTS.map(B=>({n:B.n,A:res[B.n]})),{n:'同卓相手の平均',A:base}];
+  const vals=METRICS.map(m=>cols.map(c=>m.f(c.A)));
+  out.innerHTML=`<div class="scroll"><table class="cmp"><thead><tr><th>指標</th>${cols.map(c=>`<th>${esc(c.n)}</th>`).join('')}</tr></thead><tbody>${METRICS.map((m,mi)=>{
+    const v=vals[mi],b=v[v.length-1];
+    return `<tr><td>${esc(m.l)}${m.sub?`<small>${esc(m.sub)}</small>`:''}</td>${v.map((x,ci)=>{let cls='';if(ci<v.length-1&&isFinite(x)&&isFinite(b)&&b){const r=(x-b)/Math.abs(b);if(r>0.12)cls='hi';else if(r<-0.12)cls='lo'}return `<td class="${cls}">${isFinite(x)?m.fmt(x):'—'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+  <p class="note">赤字は同卓相手の平均より12%以上高い値、青字は12%以上低い値です。zero-test2 は7月の対局なので、同卓相手の顔ぶれは Miai B と異なります。</p>
+  <div class="traits">${BOTS.map((B,bi)=>{const items=[];
+    METRICS.forEach((m,mi)=>{const x=vals[mi][bi],b=vals[mi][cols.length-1];if(!m.hi||!isFinite(x)||!isFinite(b)||!b)return;const r=(x-b)/Math.abs(b);
+      if(Math.abs(r)>=0.12)items.push({s:Math.abs(r),t:`${r>0?m.hi:m.lo}（${m.l} ${m.fmt(x)}、相手平均 ${m.fmt(b)}）`})});
+    items.sort((a,b)=>b.s-a.s);
+    return `<div class="trait"><h3>${esc(B.n)} の特徴</h3>${items.length?`<ul>${items.slice(0,7).map(it=>`<li>${esc(it.t)}</li>`).join('')}</ul>`:'<p class="note">同卓相手と比べて目立った差はありませんでした。</p>'}</div>`}).join('')}</div>`;
+});
+
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
 const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)})};
-tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+(t.id==='t1'?'ai':'mine'))}));
-if(location.hash==='#mine')show('t2');
+const HASH={t1:'ai',t2:'mine',t3:'style'};
+tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+HASH[t.id])}));
+const fromHash=Object.keys(HASH).find(k=>'#'+HASH[k]===location.hash);if(fromHash)show(fromHash);
 }
 </script>
 </body>
