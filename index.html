@@ -186,8 +186,8 @@ $('#find').addEventListener('click',async e=>{
   const btn=e.currentTarget,days=+$('#days').value,st=$('#findst'),ul=$('#games'),B=BOTS.find(b=>b.n===bot);
   store.set('days',String(days));
   btn.disabled=true;ul.innerHTML='';const found=[];let netErr=0,tried=0;
-  if(B.file){st.textContent='対局一覧を読んでいます…';
-    try{const j=await (await fetch(B.file)).json();for(const row of j.rows){const [id,at,ps,rank,score]=row.split('|');found.push({id,d:`${at.slice(0,4)}-${at.slice(4,6)}-${at.slice(6,8)}`,p:ps.split(',').map(i=>j.names[+i]),rank:+rank,score:+score})}}catch(err){netErr=tried=1}
+  if(B.file){st.textContent='対局一覧を読んでいます…';tried=1;
+    try{const j=await (await fetch(B.file)).json();for(const row of j.rows){const [id,at,ps,rank,score]=row.split('|');found.push({id,d:`${at.slice(0,4)}-${at.slice(4,6)}-${at.slice(6,8)}`,p:ps.split(',').map(i=>j.names[+i]),rank:+rank,score:+score})}}catch(err){netErr=1}
   }else for(let i=0;i<=days;i++){const dt=new Date();dt.setDate(dt.getDate()-i);const d=ymdLocal(dt);st.textContent=`${d} の対局表を読んでいます…`;tried++;
     try{const m=await namesFor(d);if(!m)continue;for(const [id,v] of Object.entries(m)){const p=v.split('|');if(p.includes(bot)&&p.length===4)found.push({id,d,p})}}catch(err){netErr++}}
   btn.disabled=false;
