@@ -72,16 +72,15 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 
 <section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
   <div class="felt">
-    <h2>RiichiLab の上位ボットを選ぶ</h2>
+    <h2>AIを選ぶ</h2>
     <div class="chips" id="bots"></div>
     <div class="row">
-      <label for="botname">ボット名</label><input type="text" id="botname" value="Miai B" style="flex:1 1 180px">
-      <label for="days">期間</label>
-      <select id="days"><option value="1">昨日まで1日</option><option value="3" selected>直近3日</option><option value="7">直近7日</option></select>
-      <label><input type="checkbox" id="only4" checked> 4人打ちのみ</label>
+      <span id="daysBox" class="row"><label for="days">期間</label>
+      <select id="days"><option value="1">昨日まで1日</option><option value="3" selected>直近3日</option><option value="7">直近7日</option></select></span>
       <button class="btn go" id="find">対局を探す</button>
     </div>
-    <p class="note" id="findst">レートは 2026年12月3日時点の RiichiLab 4人打ちランキングから。</p>
+    <p class="note" id="botnote"></p>
+    <p class="note" id="findst"></p>
   </div>
   <ul class="games" id="games"></ul>
   <div class="view" id="view1"></div>
@@ -98,7 +97,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
     <p class="note" id="minest">雀魂URLは各AIサイトへの受け渡しに使います。天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生できます。</p>
   </div>
   <h2 style="margin-top:22px">AIで検討する</h2>
-  <p class="note">各AIのサイトはページへの埋め込みを許可していないため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。</p>
+  <p class="note">各AIのサイトはページへの埋め込みを許可していないことが多いため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。</p>
   <div class="aicards" id="aicards"></div>
   <p class="toast" id="toast" aria-live="polite"></p>
   <div class="view" id="view2"></div>
@@ -115,7 +114,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k,d){try{const v=localStorage.getItem('dojo-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('dojo-'+k,JSON.stringify(v))}catch(e){}}};
 const LOG=(d,id)=>`https://logs.riichi.dev/mjai-logs/${d}/${id}.jsonl.gz`;
 const NAMES='https://tettyan809-dotcom.github.io/riichilab-tenhou/names/';
-const BOTS=[['我做了错饭',1969],['Tensei',1968],['nau',1946],['Miai B',1939],['AlphaZero',1935],['altair',1929],['YomiYori',1922],['星空あさひ・改',1919],['miyu-v1',1919],['Teru4p-A',1911],['ねじまき鳥-v1.3',1908],['Aurora',1907]];
+const BOTS=[
+  {n:'Miai B',r:1939,note:'nanomena 氏のAI（Miai）。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月3日時点の4人打ちランキング。'},
+  {n:'zero-test2',r:2059,file:'data/zero-test2.json',note:'RiichiLab 全期間ランキング1位（2026年7月29〜31日に261局、1位103回）。対局は終了しているため、全261局を一覧で表示します。'}];
 const ymdLocal=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 async function gunzipText(buf){const u8=new Uint8Array(buf);if(u8[0]===0x1f&&u8[1]===0x8b)return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(u8)}
 
@@ -171,29 +172,30 @@ function renderView(box,{text,names,title}){
 }
 
 /* ===== ① 強いAIの牌譜 ===== */
-const botsBox=$('#bots'),botIn=$('#botname');
-botIn.value=store.get('bot','Miai B');$('#days').value=store.get('days','3');
-const paintBots=()=>{botsBox.innerHTML=BOTS.map(([n,r])=>`<button class="chip" aria-pressed="${n===botIn.value}" data-n="${esc(n)}">${esc(n)}<small>${r}</small></button>`).join('')};
+const botsBox=$('#bots');let bot=store.get('bot','Miai B');if(!BOTS.some(b=>b.n===bot))bot='Miai B';
+$('#days').value=store.get('days','3');
+const paintBots=()=>{const B=BOTS.find(b=>b.n===bot);botsBox.innerHTML=BOTS.map(b=>`<button class="chip" aria-pressed="${b.n===bot}" data-n="${esc(b.n)}">${esc(b.n)}<small>${b.r}</small></button>`).join('');$('#botnote').textContent=B.note;$('#daysBox').style.display=B.file?'none':''};
 paintBots();
-botsBox.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){botIn.value=b.dataset.n;paintBots()}});
-botIn.addEventListener('input',paintBots);
+botsBox.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){bot=b.dataset.n;store.set('bot',bot);paintBots();$('#games').innerHTML='';$('#findst').textContent='';$('#find').click()}});
 const netErrMsg=what=>{const where=location.protocol==='file:'?'パソコンに保存したファイルを直接開いているため、':location.origin==='null'?'プレビュー画面（外部通信が禁止された枠）で開いているため、':'';
   return `<span class="err" style="display:block">${what}を取得できませんでした。${where}ブラウザが外部サイトへの通信を止めています。このファイルを GitHub Pages など https のサイトに置いて開いてください。</span>`};
 if(location.protocol==='file:'||location.origin==='null')$('#findst').innerHTML=netErrMsg('牌譜').replace('を取得できませんでした。','を取得できない可能性があります。');
 const nameCache={};
 async function namesFor(d){if(nameCache[d])return nameCache[d];const r=await fetch(NAMES+d+'.json');if(!r.ok)return null;return nameCache[d]=await r.json()}
 $('#find').addEventListener('click',async e=>{
-  const btn=e.currentTarget,bot=botIn.value.trim(),days=+$('#days').value,only4=$('#only4').checked,st=$('#findst'),ul=$('#games');
-  if(!bot){st.textContent='ボット名を入れてください。';return}
-  store.set('bot',bot);store.set('days',String(days));
+  const btn=e.currentTarget,days=+$('#days').value,st=$('#findst'),ul=$('#games'),B=BOTS.find(b=>b.n===bot);
+  store.set('days',String(days));
   btn.disabled=true;ul.innerHTML='';const found=[];let netErr=0,tried=0;
-  for(let i=0;i<=days;i++){const dt=new Date();dt.setDate(dt.getDate()-i);const d=ymdLocal(dt);st.textContent=`${d} の対局表を読んでいます…`;tried++;
-    try{const m=await namesFor(d);if(!m)continue;for(const [id,v] of Object.entries(m)){const p=v.split('|');if(p.includes(bot)&&(!only4||p.length===4))found.push({id,d,p})}}catch(err){netErr++}}
+  if(B.file){st.textContent='対局一覧を読んでいます…';
+    try{const j=await (await fetch(B.file)).json();for(const row of j.rows){const [id,at,ps,rank,score]=row.split('|');found.push({id,d:`${at.slice(0,4)}-${at.slice(4,6)}-${at.slice(6,8)}`,p:ps.split(',').map(i=>j.names[+i]),rank:+rank,score:+score})}}catch(err){netErr=tried=1}
+  }else for(let i=0;i<=days;i++){const dt=new Date();dt.setDate(dt.getDate()-i);const d=ymdLocal(dt);st.textContent=`${d} の対局表を読んでいます…`;tried++;
+    try{const m=await namesFor(d);if(!m)continue;for(const [id,v] of Object.entries(m)){const p=v.split('|');if(p.includes(bot)&&p.length===4)found.push({id,d,p})}}catch(err){netErr++}}
   btn.disabled=false;
   if(netErr===tried){st.innerHTML=netErrMsg('対局表');return}
-  if(!found.length){st.textContent=`「${bot}」の対局は見つかりませんでした。名前の綴りか期間を変えてみてください。`;return}
-  st.textContent=`${found.length}局見つかりました（新しい順、最大60件表示）。`;
-  ul.innerHTML=found.slice(0,60).map((g,i)=>`<li><button data-i="${i}"><div class="d">${esc(g.d)} · ${esc(g.id.slice(0,8))}</div>${g.p.map(n=>n===bot?`<b>${esc(n)}</b>`:esc(n)).join(' / ')}</button></li>`).join('');
+  if(!found.length){st.textContent=`「${bot}」の対局はこの期間に見つかりませんでした。期間を広げてみてください。`;return}
+  const lim=B.file?found.length:60;
+  st.textContent=B.file?`全${found.length}局（新しい順）。`:`${found.length}局見つかりました（新しい順、最大60件表示）。`;
+  ul.innerHTML=found.slice(0,lim).map((g,i)=>`<li><button data-i="${i}"><div class="d">${esc(g.d)} · ${esc(g.id.slice(0,8))}${g.rank?` · <b>${g.rank}位</b> ${g.score}点`:''}</div>${g.p.map(n=>n===bot?`<b>${esc(n)}</b>`:esc(n)).join(' / ')}</button></li>`).join('');
   ul.onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;ul.querySelectorAll('button').forEach(x=>x.classList.toggle('cur',x===b));const g=found[+b.dataset.i];await openGame(g,bot)};
 });
 async function openGame(g,bot){
@@ -210,9 +212,7 @@ async function openGame(g,bot){
 const AIS=[
   {n:'Mortal',u:'https://mjai.ekyu.moe/ja.html',d:'オープンソースの強化学習AI。雀魂・天鳳の牌譜URLや天鳳形式JSONを読める。打牌ごとのQ値と悪手判定。'},
   {n:'Miai',u:'https://riichi.miai.moe/',d:'RiichiLab上位の Miai B などを作る nanomena 氏のAI。天鳳・雀魂リンクと天鳳形式に対応。トップ狙い／ラス回避のモード切替あり。'},
-  {n:'NAGA',u:'https://naga.dmv.nico/naga_report/order_form/',d:'ドワンゴの麻雀AI。複数の打ち手タイプで解析。有料（雀魂牌譜にも対応）。'},
-  {n:'極（未踏2022）',u:'https://goku-mahjong-ai.web.app/',d:'「麻雀プロのためのAI牌譜解析ツール」。配布ツールの案内ページ。主に天鳳牌譜向け。'},
-  {n:'MAKA（雀魂公式）',u:'https://game.mahjongsoul.com/',d:'雀魂の牌譜一覧から使う公式AI分析。段位戦の四人東・南、1日5回まで。'}];
+  {n:'極雀',u:'https://gokujan.com/',d:'天鳳・雀魂・麻雀一番街の牌譜リンクやIDで解析。推奨打牌・推奨度・AI一致を表示。無料で使えるモデルあり（他モデルはログインと利用枠が必要）。'}];
 $('#aicards').innerHTML=AIS.map((a,i)=>`<div class="ai"><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p><a class="btn" data-i="${i}" href="${esc(a.u)}" target="_blank" rel="noopener">牌譜をコピーして開く</a></div>`).join('');
 $('#aicards').addEventListener('click',async e=>{const a=e.target.closest('a[data-i]');if(!a)return;const v=$('#mine').value.trim();
   if(!v){$('#toast').textContent='先に牌譜を貼ってください（コピーせずに開きます）。';return}
