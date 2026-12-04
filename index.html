@@ -382,7 +382,7 @@ async function renderMortalPanel(view,text,g,bot,viewer){
         arr.sort((a,b)=>sortKey(a)-sortKey(b));const mk=(p,extra='')=>{let c='big '+extra;if(!used&&realT&&p===realT){c+=' real';used=true}else if(!usedB&&bestT&&p===bestT&&d.real!==d.best){c+=' best';usedB=true}return tileP(p,c)};
         hand=`<div class="tiles">${arr.map(p=>mk(p)).join('')}${drawn?mk(drawn,'gap'):''}${ml}</div>`}
       return `<div class="sr ${s===seat?'me':''}"><div class="nm"><b>${lab}</b>${esc(wind)}家・${esc(names[s])}・${st.scores[s].toLocaleString()}点${st.reach[s]?'<span class="rb">リーチ</span>':''}</div><div class="tiles">${rv}${s!==seat?ml:''}</div>${hand}</div>`};
-    tbl.innerHTML=`<div class="mid"><b>${esc(kLabels[k])}</b><span>ドラ表示牌 ${st.dora.map(p=>tileP(p)).join('')}</span><span>${esc(bot)} ${st.disc[seat]+(trig.type==='tsumo'?1:0)}巡目</span></div>`+[2,3,1,0].map(r=>seatRow((seat+r)%4)).join('');
+    tbl.innerHTML=`<div class="mid"><b>${esc(kLabels[k])}</b><span>ドラ表示牌 ${st.dora.map(p=>tileP(p)).join('')}</span><span>${esc(bot)} ${st.disc[seat]+((trig.type==='tsumo'||trig.type==='reach'||((trig.type==='chi'||trig.type==='pon')&&trig.actor===seat))&&trig.actor===seat?1:0)}巡目</span></div>`+[2,3,1,0].map(r=>seatRow((seat+r)%4)).join('');
     const sit=trig.type==='tsumo'||trig.type==='reach'||((trig.type==='chi'||trig.type==='pon')&&trig.actor===seat)?(trig.type==='reach'?'リーチ宣言後の打牌':'自分の手番（何を切るか・リーチ・和了など）'):`${['自分','下家','対面','上家'][(trig.actor-seat+4)%4]}の${trig.type==='dahai'?'打 '+tname2(trig.pai):'行動'}に対して（鳴く・ロン・見送り）`;
     const cands=[];for(let n=0;n<d.top.length;n+=2)cands.push([d.top[n],d.top[n+1]]);
     if(!cands.some(c=>c[0]===d.real))cands.push([d.real,d.pr]);
