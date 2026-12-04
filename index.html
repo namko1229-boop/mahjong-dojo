@@ -141,9 +141,15 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .dec .mvs button{min-height:34px;min-width:40px;border-radius:9px;border:0;background:var(--felt);color:var(--ivory);font:inherit;font-weight:700;cursor:pointer}
 .dec .odl{font-size:13px;display:inline-flex;gap:4px;align-items:center;cursor:pointer}
 .duo-r .mp .ctl{margin:0 0 6px;justify-content:flex-end}
-.duo.solo{grid-template-columns:minmax(0,1fr)}.duo.solo .duo-r{display:none}
-.duo.solo .duo-l{width:100%;max-width:calc((100vh - var(--vres,250px)) / 0.62);margin:0 auto}
-.duo.solo .duo-l .board{max-width:100%!important}
+.duo.solo{grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.duo.solo .duo-l{display:flex;justify-content:center}
+.duo.solo .duo-l .board{width:100%;max-width:min(100%,calc((100vh - var(--vres,240px)) / 0.62))!important}
+.duo.solo .duo-r{display:block}
+.duo.solo .duo-r .dec{margin-top:0;padding:12px}
+.duo.solo .dec .dtop{flex-direction:column;align-items:flex-start;gap:8px}
+.duo.solo .dec .vs{display:flex;flex-direction:column;gap:2px;font-size:17px}
+.duo.solo .dec .cand{grid-template-columns:minmax(0,6.5em) 1fr 4em;font-size:13px}
+@media(max-width:1000px){.duo.solo{grid-template-columns:minmax(0,1fr)}}
 .dec .kinfo{font-weight:700;font-size:14px}
 .dec .vsz{margin-left:0}
 </style>
@@ -395,7 +401,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   const names=g.p,W='東南西北';
   const kLabels=kStarts.map(s=>{const e=ev[s];return W['ESWN'.indexOf(e.bakaze)]+e.kyoku+'局'+(e.honba?` ${e.honba}本場`:'')});
   box.innerHTML=`<div class="kys"></div><div class="ctl"></div><span class="cnt"></span><div class="tbl"></div>`;box.style.display='none';
-  {const duo=box.closest('.duo');if(duo)duo.classList.add('solo')}
+  {const duo=box.closest('.duo');if(duo){duo.classList.add('solo');opt.decTarget=box.parentNode}}
   const dec=document.createElement('div');dec.className='dec mp';(opt.decTarget||box).appendChild(dec);if(opt.ky)opt.ky.style.display='none';
   const kys=box.querySelector('.kys'),tbl=box.querySelector('.tbl'),cnt=box.querySelector('.cnt');
   const diffK=new Set(all.filter(d=>d.real!==d.best).map(d=>kOf(d.i)));
@@ -427,7 +433,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
     <div class="cands">${cands.map(([a,p])=>`<div class="cand ${a===d.real?'me':''}"><span>${esc(ACT(a))}${a===d.real?' ←実際':''}</span><span class="b"><i style="width:${Math.max(1,p)}%"></i></span><span style="text-align:right">${p>=0.01?p.toFixed(1)+'%':'<0.01%'}</span></div>`).join('')}</div>`;
   };
   const tname2=p=>{const i=paiIdx(p);return i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]+(p.endsWith('r')?'（赤）':'')};
-  const SZ={s:'440px',m:'250px',l:'150px'};const setSz=k=>{document.documentElement.style.setProperty('--vres',SZ[k]);store.set('vsz',k);dec.querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===k));dispatchEvent(new Event('resize'))};
+  const SZ={s:'420px',m:'240px',l:'130px'};const setSz=k=>{document.documentElement.style.setProperty('--vres',SZ[k]);store.set('vsz',k);dec.querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===k));dispatchEvent(new Event('resize'))};
   setSz(store.get('vsz','m'));
   box.querySelector('.ctl').addEventListener('click',e=>{const z=e.target.closest('[data-sz]');if(z){setSz(z.dataset.sz);return}const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
   dec.addEventListener('change',e=>{if(!e.target.classList.contains('od'))return;const cur=list()[pos];onlyDiff=e.target.checked;const L=list();const j=cur?L.findIndex(d=>d.i>=cur.i):0;pos=j<0?L.length-1:j;draw()});
