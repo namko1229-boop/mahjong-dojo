@@ -147,7 +147,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
     <h2>Mortal との乖離を調べる</h2>
     <div class="combo" id="s42box">
       <h3>自動検討：Mortal-S42 との乖離</h3>
-      <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B と zero-test2 の対局を1手ずつ検討させた結果です。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も並べます。</p>
+      <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B と zero-test2 の対局を1手ずつ検討させた結果です。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も卓ごとに並べます（zero-test2 の卓には、通信が切れてツモ切りになったボットの判断も含まれるため、相手の一致率が低めに出ます）。</p>
       <button class="btn go" id="s42load">結果を表示する</button>
       <div id="s42out"></div>
     </div>
@@ -441,8 +441,8 @@ function s42cat(d){if(d.real===43||d.best===43)return'和了';if(d.real===37||d.
 $('#s42load').addEventListener('click',async e=>{
   const out=$('#s42out');out.innerHTML='<p class="note">読み込んでいます…</p>';
   let R;try{const r=await fetch('data/mortal-s42.json',{cache:'no-store'});if(!r.ok)throw 0;R=await r.json()}catch(err){out.innerHTML='<p class="note">まだ検討結果がありません。GitHub の計算機での検討が終わると表示されます。</p>';return}
-  const G=R.games;const D=R.decisions.filter(d=>d.n>1&&!d.u&&!d.me);
-  const groups=[...BOTS.map(B=>({n:B.n,f:d=>G[d.g].bot===B.n&&G[d.g].seat===d.s})),{n:'同卓相手',f:d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n)}];
+  const G=R.games;const ALL=R.rows?R.rows.map(r=>{const o={};R.cols.forEach((c,i)=>o[c]=r[i]);o.k=R.kyoku[o.k];return o}):R.decisions;const D=ALL.filter(d=>d.n>1&&!d.u&&!d.me);
+  const others=d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n);const groups=[BOTS[0],{n:`相手（${BOTS[0].n}の卓）`,f:d=>G[d.g].bot===BOTS[0].n&&others(d)},BOTS[1],{n:`相手（${BOTS[1].n}の卓）`,f:d=>G[d.g].bot===BOTS[1].n&&others(d)}].map(x=>x.f?x:{n:x.n,f:d=>G[d.g].bot===x.n&&G[d.g].seat===d.s});
   const rowsDef=[
     {l:'全体',f:()=>true},
     {l:'打牌（2向聴以上）',f:d=>s42cat(d)==='打牌'&&d.sh>=2},
@@ -466,7 +466,7 @@ $('#s42load').addEventListener('click',async e=>{
   <tr><td>鳴きすぎ／鳴かなすぎ<small>Mortalは見送り・本人は鳴いた／その逆（鳴き判断の回数に対する割合）</small></td>${dirs.map(x=>`<td>${x.callN?(100*x.callOver/x.callN).toFixed(1)+'%／'+(100*x.callUnder/x.callN).toFixed(1)+'%':'—'}</td>`).join('')}</tr>
   <tr><td>リーチしすぎ／ダマすぎ<small>Mortalはダマ・本人はリーチ／その逆（回数）</small></td>${dirs.map(x=>`<td>${x.riichiN?x.riichiOver+'回／'+x.riichiUnder+'回':'—'}</td>`).join('')}</tr>
   </tbody></table></div>
-  <div class="traits">${BOTS.map((B,bi)=>{const top=per[bi].filter(d=>d.real!==d.best).sort((a,b)=>b.ql-a.ql).slice(0,8);
+  <div class="traits">${BOTS.map((B,bi)=>{const top=per[bi*2].filter(d=>d.real!==d.best).sort((a,b)=>b.ql-a.ql).slice(0,8);
     return `<div class="trait"><h3>${esc(B.n)}：Mortal と最も意見が分かれた場面</h3><ul>${top.map(d=>{const g=G[d.g];return `<li>${esc(g.d)} ${esc(d.k)} ${d.t+1}巡目（${d.sh===0?'聴牌':d.sh+'向聴'}${d.rr?'・他家リーチ中':''}）：本人「${esc(ACT(d.real))}」→ Mortal「${esc(ACT(d.best))}」<small class="note">（Mortal がこの手を選ぶ確率 ${d.pr>=0.01?d.pr+'%':'0.01%未満'}）</small></li>`}).join('')}</ul></div>`}).join('')}</div>`;
 });
 /* ===== ④ Mortal 検討キット ===== */
