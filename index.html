@@ -76,6 +76,9 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .kr input.ok{border-color:var(--felt)}
 .kr .btn{min-height:40px;padding:0 12px;font-size:14px;background:var(--felt);color:var(--ivory)}
 @media(max-width:760px){.kr{grid-template-columns:minmax(0,1fr) auto}.kr input{grid-column:1/-1}}
+#mcopy{display:none;position:fixed;inset:0;background:#0008;place-items:center;z-index:50;padding:16px}
+.mc-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(640px,100%);display:grid;gap:10px}
+.mc-box p{margin:0}.mc-box textarea{min-height:200px}
 </style>
 </head>
 <body>
@@ -271,7 +274,7 @@ const AIS=[
 $('#aicards').innerHTML=AIS.map((a,i)=>`<div class="ai"><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p><a class="btn" data-i="${i}" href="${esc(a.u)}" target="_blank" rel="noopener">牌譜をコピーして開く</a></div>`).join('');
 $('#aicards').addEventListener('click',async e=>{const a=e.target.closest('a[data-i]');if(!a)return;const v=$('#mine').value.trim();
   if(!v){$('#toast').textContent='先に牌譜を貼ってください（コピーせずに開きます）。';return}
-  try{await navigator.clipboard.writeText(v);$('#toast').textContent=`牌譜をコピーしました。${AIS[a.dataset.i].n} のページで貼り付けてください。`}catch(err){$('#toast').textContent='コピーできませんでした。牌譜欄から手動でコピーしてください。'}});
+  if(await copyText(v))$('#toast').textContent=`牌譜をコピーしました。${AIS[a.dataset.i].n} のページで貼り付けてください。`});
 $('#mine').value=store.get('mine','');
 $('#minefile').addEventListener('change',async()=>{const f=$('#minefile').files[0];if(!f)return;$('#mine').value=await gunzipText(await f.arrayBuffer());$('#load2').click()});
 $('#load2').addEventListener('click',()=>{
@@ -409,6 +412,18 @@ $('#runStyle').addEventListener('click',async e=>{
     return `<div class="trait"><h3>${esc(B.n)} の特徴</h3>${items.length?`<ul>${items.slice(0,7).map(it=>`<li>${esc(it.t)}</li>`).join('')}</ul>`:'<p class="note">同卓相手と比べて目立った差はありませんでした。</p>'}</div>`}).join('')}</div>`;
 });
 
+/* ===== コピー（失敗時は昔の方法 → 手動コピー欄） ===== */
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text);return true}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);const ok=document.execCommand('copy');ta.remove();if(ok)return true}catch(e){}
+  showManualCopy(text);return false;
+}
+function showManualCopy(text){
+  let d=document.getElementById('mcopy');
+  if(!d){d=document.createElement('div');d.id='mcopy';d.innerHTML='<div class="mc-box"><p><b>自動でコピーできませんでした。</b>下の欄は全選択済みです。Ctrl+C（Macは ⌘+C）でコピーしてください。</p><textarea readonly></textarea><button class="btn go" type="button">閉じる</button></div>';document.body.appendChild(d);
+    d.querySelector('button').addEventListener('click',()=>d.style.display='none');d.addEventListener('click',e=>{if(e.target===d)d.style.display='none'})}
+  const ta=d.querySelector('textarea');ta.value=text;d.style.display='grid';ta.focus();ta.select();
+}
 /* ===== ④ Mortal 検討キット ===== */
 let kitItems=[];
 const kitUrls=()=>store.get('kitUrls',{});
@@ -433,11 +448,11 @@ $('#kitMake').addEventListener('click',async e=>{
     <input data-url="${i}" placeholder="結果ページのURLを貼る" value="${esc(saved[it.g.id]||'')}" class="${saved[it.g.id]?'ok':''}"></div>`).join('');
 });
 $('#kitList').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const it=kitItems[+b.dataset.copy];
-  try{await navigator.clipboard.writeText(it.json);b.textContent='コピーしました';setTimeout(()=>b.textContent='JSONをコピー',2000)}catch(err){b.textContent='コピー失敗'}});
+  if(await copyText(it.json)){b.textContent='コピーしました';setTimeout(()=>b.textContent='JSONをコピー',2000)}});
 $('#kitList').addEventListener('input',e=>{const inp=e.target.closest('[data-url]');if(!inp)return;const it=kitItems[+inp.dataset.url];const u=kitUrls();const v=inp.value.trim();if(v)u[it.g.id]=v;else delete u[it.g.id];store.set('kitUrls',u);inp.classList.toggle('ok',!!v)});
 $('#kitCopyAll').addEventListener('click',async()=>{const u=kitUrls();const lines=kitItems.filter(it=>u[it.g.id]).map(it=>`${it.bot}\t座席${it.seat}\t${it.g.id}\t${u[it.g.id]}`);
   if(!lines.length){$('#kitSt').textContent='まだ結果URLが入力されていません。';return}
-  try{await navigator.clipboard.writeText(lines.join('\n'));$('#kitSt').textContent=`${lines.length}件の結果URLをコピーしました。Claude とのチャットに貼ってください。`}catch(err){$('#kitSt').textContent='コピーできませんでした。'}});
+  if(await copyText(lines.join('\n')))$('#kitSt').textContent=`${lines.length}件の結果URLをコピーしました。Claude とのチャットに貼ってください。`});
 
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
