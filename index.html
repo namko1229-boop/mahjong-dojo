@@ -54,6 +54,11 @@ textarea{width:100%;min-height:96px;font:14px/1.45 ui-monospace,monospace}
 .ai{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .ai p{margin:0;font-size:14px;color:var(--mute);flex:1}
 .ai .btn{min-height:40px;font-size:15px}
+#aicards{grid-template-columns:1fr}
+#aicards .ai{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;padding:14px 18px}
+#aicards .ai h3{margin:0;font-size:18px}
+#aicards .ai .btn{white-space:nowrap;padding:0 20px}
+@media(max-width:640px){#aicards .ai{grid-template-columns:1fr}}
 details{margin-top:14px}summary{cursor:pointer;font-weight:700}
 .toast{min-height:1.4em;font-size:14px;color:var(--mute)}
 footer{margin-top:40px;font-size:13px;color:var(--mute)}
