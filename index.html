@@ -435,7 +435,7 @@ function showManualCopy(text){
   const ta=d.querySelector('textarea');ta.value=text;d.style.display='grid';ta.focus();ta.select();
 }
 /* ===== ④ Mortal-S42 自動検討の結果 ===== */
-const ACT=i=>i<=33?(i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]):i<=36?'赤5'+'萬筒索'[i-34]:['リーチ','チー','チー','チー','ポン','カン','和了','九種九牌','見送り'][i-37];
+const ACT=i=>i<=33?(i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]):i<=36?'赤5'+'萬筒索'[i-34]:['リーチ','チー（鳴いた牌が最小）','チー（嵌張）','チー（鳴いた牌が最大）','ポン','カン','和了','九種九牌','見送り'][i-37];
 const isCall=i=>i>=38&&i<=42;
 function s42cat(d){if(d.real===43||d.best===43)return'和了';if(d.real===37||d.best===37)return'リーチ';if(isCall(d.real)||isCall(d.best)||d.real===45||d.best===45)return'鳴き';return'打牌'}
 $('#s42load').addEventListener('click',async e=>{
@@ -467,7 +467,7 @@ $('#s42load').addEventListener('click',async e=>{
   <tr><td>リーチしすぎ／ダマすぎ<small>Mortalはダマ・本人はリーチ／その逆（回数）</small></td>${dirs.map(x=>`<td>${x.riichiN?x.riichiOver+'回／'+x.riichiUnder+'回':'—'}</td>`).join('')}</tr>
   </tbody></table></div>
   <div class="traits">${BOTS.map((B,bi)=>{const top=per[bi].filter(d=>d.real!==d.best).sort((a,b)=>b.ql-a.ql).slice(0,8);
-    return `<div class="trait"><h3>${esc(B.n)}：Mortal と最も意見が分かれた場面</h3><ul>${top.map(d=>{const g=G[d.g];return `<li>${esc(g.d)} ${esc(d.k)} ${d.t}巡目（${d.sh===0?'聴牌':d.sh+'向聴'}${d.rr?'・他家リーチ中':''}）：本人「${esc(ACT(d.real))}」→ Mortal「${esc(ACT(d.best))}」<small class="note">（Mortal がこの手を選ぶ確率 ${d.pr}%）</small></li>`}).join('')}</ul></div>`}).join('')}</div>`;
+    return `<div class="trait"><h3>${esc(B.n)}：Mortal と最も意見が分かれた場面</h3><ul>${top.map(d=>{const g=G[d.g];return `<li>${esc(g.d)} ${esc(d.k)} ${d.t+1}巡目（${d.sh===0?'聴牌':d.sh+'向聴'}${d.rr?'・他家リーチ中':''}）：本人「${esc(ACT(d.real))}」→ Mortal「${esc(ACT(d.best))}」<small class="note">（Mortal がこの手を選ぶ確率 ${d.pr>=0.01?d.pr+'%':'0.01%未満'}）</small></li>`}).join('')}</ul></div>`}).join('')}</div>`;
 });
 /* ===== ④ Mortal 検討キット ===== */
 let kitItems=[];
