@@ -234,10 +234,10 @@ table.mr td.hi{color:var(--red);font-weight:700}
       <input type="file" id="minefile" accept=".json,.jsonl,.gz,.txt">
       <button class="btn go" id="load2">読み込む</button>
     </div>
-    <p class="note" id="minest">雀魂URLは各AIサイトへの受け渡しに使います。天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生できます。</p>
+    <p class="note" id="minest">雀魂URLは Miai への受け渡しに使います。天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生できます。</p>
   </div>
-  <h2 style="margin-top:22px">AIで検討する</h2>
-  <p class="note">各AIのサイトはページへの埋め込みを許可していないことが多いため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。</p>
+  <h2 style="margin-top:22px">Miai で検討する</h2>
+  <p class="note">Miai のサイトはページへの埋め込みができないため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。雀魂の玉の間なら、モードは「バランス」がおすすめです。</p>
   <div class="aicards" id="aicards"></div>
   <p class="toast" id="toast" aria-live="polite"></p>
   <div class="view" id="view2"></div>
@@ -552,9 +552,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
 
 /* ===== ② 自分の牌譜 ===== */
 const AIS=[
-  {n:'Mortal',u:'https://mjai.ekyu.moe/ja.html',d:'オープンソースの強化学習AI。雀魂・天鳳の牌譜URLや天鳳形式JSONを読める。打牌ごとのQ値と悪手判定。'},
-  {n:'Miai',u:'https://riichi.miai.moe/',d:'RiichiLab上位の Miai B などを作る nanomena 氏のAI。天鳳・雀魂リンクと天鳳形式に対応。トップ狙い／ラス回避のモード切替あり。'},
-  {n:'極雀',u:'https://gokujan.com/',d:'天鳳・雀魂・麻雀一番街の牌譜リンクやIDで解析。推奨打牌・推奨度・AI一致を表示。無料で使えるモデルあり（他モデルはログインと利用枠が必要）。'}];
+  {n:'Miai',u:'https://riichi.miai.moe/',d:'RiichiLab上位の Miai B などを作る nanomena 氏のAI。天鳳・雀魂リンクと天鳳形式に対応。トップ狙い・バランス・ラス回避の3つのモードがあり、一致率と悪手（Miaiが1%未満しか選ばない手）を表示。検討結果のURLを Claude に渡すと、上の「自分の検討記録」に追加されます。'}];
 $('#aicards').innerHTML=AIS.map((a,i)=>`<div class="ai"><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p><a class="btn" data-i="${i}" href="${esc(a.u)}" target="_blank" rel="noopener">牌譜をコピーして開く</a></div>`).join('');
 $('#aicards').addEventListener('click',async e=>{const a=e.target.closest('a[data-i]');if(!a)return;const v=$('#mine').value.trim();
   if(!v){$('#toast').textContent='先に牌譜を貼ってください（コピーせずに開きます）。';return}
