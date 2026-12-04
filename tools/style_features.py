@@ -195,22 +195,24 @@ def main():
 
                 # 1) 他家リーチを受けたときの押し引き（打牌の判断のみ）
                 if riichers and real <= 36 and best <= 36:
-                    def fold(k):
+                    def cls(k):
                         a = after(k)
-                        return is_safe(k) or (a is not None and a > sh0)
-                    key = f"{turn_bucket(t)}|{sh_bucket(sh0)}"
-                    cell = T[bot]['push_fold'][key]
-                    cell['n'] += 1
-                    cell['ai'] += int(fold(real))
-                    cell['mortal'] += int(fold(best))
-                    cell2 = T[bot]['push_fold_sh'][sh_bucket(sh0)]
-                    cell2['n'] += 1
-                    cell2['ai'] += int(fold(real))
-                    cell2['mortal'] += int(fold(best))
-                    if fold(real) != fold(best) and len(ex[bot]) < 400:
+                        if a is not None and a > sh0:
+                            return 2  # 向聴を落とす（崩す・降りる）
+                        return 1 if is_safe(k) else 0  # 1: 現物で進める / 0: 現物以外で押す
+                    ca, cm = cls(real), cls(best)
+                    for tb, key in (('push_fold', f"{turn_bucket(t)}|{sh_bucket(sh0)}"), ('push_fold_sh', sh_bucket(sh0))):
+                        cell = T[bot][tb].setdefault(key, {'n': 0, 'ai': [0, 0, 0], 'mortal': [0, 0, 0]}) if False else T[bot][tb][key]
+                        if not isinstance(cell.get('ai'), list):
+                            cell['ai'], cell['mortal'] = [0, 0, 0], [0, 0, 0]
+                        cell['n'] += 1
+                        cell['ai'][ca] += 1
+                        cell['mortal'][cm] += 1
+                    if ca != cm and len(ex[bot]) < 400:
+                        names = ['押し', '現物で進める', '崩す']
                         ex[bot].append({'g': game['id'], 'd': game['d'], 'seat': seat, 'i': i, 't': t, 'sh': sh0,
                                         'ai': idx_to_tile(real), 'mortal': idx_to_tile(best),
-                                        'type': 'AIが降り' if fold(real) else 'AIが押し'})
+                                        'type': f"AI:{names[ca]} / Mortal:{names[cm]}"})
 
                 # 2) リーチできる聴牌でリーチするか
                 if melds == 0 and not st['reach'][seat]:
