@@ -445,7 +445,7 @@ $('#comboMake').addEventListener('click',async e=>{
   try{
     for(const B of BOTS){
       const gs=(await gamesFor(B,999)).filter(g=>g.p[0]===B.n);const logs=[],used=[];
-      for(const g of gs){if(logs.length>=n)break;box.innerHTML=`<p class="note">${esc(B.n)}：牌譜を準備中（${logs.length+1}/${n}）…</p>`;
+      for(const g of gs){if(used.length>=n)break;box.innerHTML=`<p class="note">${esc(B.n)}：牌譜を準備中（${used.length+1}/${n}）…</p>`;
         const t=await fetchLog(g).catch(()=>null);if(!t)continue;let conv;try{conv=mjaiToTenhou(t,g.p)}catch(err){continue}
         if(!conv.summary.some(s=>s.label.startsWith('南')))continue;
         logs.push(...conv.json.log);used.push(g)}
