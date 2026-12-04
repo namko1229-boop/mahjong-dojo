@@ -145,17 +145,13 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
     <h2>Mortal との乖離を調べる</h2>
-    <div class="combo">
-      <h3>かんたん：AIごとに1回だけ送信する</h3>
-      <p class="note">AIが東家スタートの対局だけを選び、複数の半荘をつなげて1つの牌譜にします。Mortal では「対象プレイヤー」を <b>0 (東1局東家)</b> にして送信してください。</p>
-      <div class="row">
-        <label for="comboN">つなげる対局数</label>
-        <select id="comboN"><option value="5">5局</option><option value="10" selected>10局</option><option value="15">15局</option></select>
-        <button class="btn go" id="comboMake">まとめ牌譜を作る</button>
-      </div>
-      <div id="comboList" class="kit"></div>
+    <div class="combo" id="s42box">
+      <h3>自動検討：Mortal-S42 との乖離</h3>
+      <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B と zero-test2 の対局を1手ずつ検討させた結果です。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も並べます。</p>
+      <button class="btn go" id="s42load">結果を表示する</button>
+      <div id="s42out"></div>
     </div>
-    <details class="manual"><summary>1局ずつ送信する（従来の方法）</summary>
+    <details class="manual"><summary>公式の Mortal（mjai.ekyu.moe）で1局ずつ検討する</summary>
     <ol class="steps">
       <li>下の一覧の「JSONをコピー」を押す</li>
       <li>普段のブラウザで <a href="https://mjai.ekyu.moe/ja.html" target="_blank" rel="noopener" style="color:var(--ivory)">mjai.ekyu.moe</a> を開き、「カスタム牌譜 (tenhou.net/6 JSON)」を選んで貼り付ける</li>
@@ -438,27 +434,41 @@ function showManualCopy(text){
     d.querySelector('button').addEventListener('click',()=>d.style.display='none');d.addEventListener('click',e=>{if(e.target===d)d.style.display='none'})}
   const ta=d.querySelector('textarea');ta.value=text;d.style.display='grid';ta.focus();ta.select();
 }
-/* ===== ④ まとめ牌譜（AIごとに1回送信） ===== */
-let comboItems=[];
-$('#comboMake').addEventListener('click',async e=>{
-  const btn=e.currentTarget,n=+$('#comboN').value,box=$('#comboList');btn.disabled=true;box.innerHTML='<p class="note">対局を選んでいます…</p>';comboItems=[];
-  try{
-    for(const B of BOTS){
-      const gs=(await gamesFor(B,999)).filter(g=>g.p[0]===B.n);const logs=[],used=[];
-      for(const g of gs){if(used.length>=n)break;box.innerHTML=`<p class="note">${esc(B.n)}：牌譜を準備中（${used.length+1}/${n}）…</p>`;
-        const t=await fetchLog(g).catch(()=>null);if(!t)continue;let conv;try{conv=mjaiToTenhou(t,g.p)}catch(err){continue}
-        if(!conv.summary.some(s=>s.label.startsWith('南')))continue;
-        logs.push(...conv.json.log);used.push(g)}
-      if(!used.length)continue;
-      const json={title:['RiichiLab',`${B.n} 東家スタート ${used.length}半荘`],name:[B.n,'相手A','相手B','相手C'],rule:{disp:'RiichiLab',aka:1},log:logs};
-      comboItems.push({bot:B.n,used,json:JSON.stringify(json)})}
-  }catch(err){box.innerHTML=netErrMsg('牌譜');btn.disabled=false;return}
-  btn.disabled=false;
-  box.innerHTML=comboItems.map((it,i)=>`<div class="kr"><div><b>${esc(it.bot)}</b> <span class="d">東家スタートの${it.used.length}半荘（${esc(it.used[it.used.length-1].d)}〜${esc(it.used[0].d)}）</span><div class="d">${it.used.map(g=>esc(g.id.slice(0,8))).join(' · ')}</div></div>
-    <div class="d" style="text-align:center">対象プレイヤー<br><b class="seat">0</b><br>（東1局東家）</div>
-    <button class="btn" data-ccopy="${i}">JSONをコピー</button><div class="d">送信後の結果URLは、そのままチャットに貼ってください</div></div>`).join('')||'<p class="note">対局が見つかりませんでした。</p>';
+/* ===== ④ Mortal-S42 自動検討の結果 ===== */
+const ACT=i=>i<=33?(i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]):i<=36?'赤5'+'萬筒索'[i-34]:['リーチ','チー','チー','チー','ポン','カン','和了','九種九牌','見送り'][i-37];
+const isCall=i=>i>=38&&i<=42;
+function s42cat(d){if(d.real===43||d.best===43)return'和了';if(d.real===37||d.best===37)return'リーチ';if(isCall(d.real)||isCall(d.best)||d.real===45||d.best===45)return'鳴き';return'打牌'}
+$('#s42load').addEventListener('click',async e=>{
+  const out=$('#s42out');out.innerHTML='<p class="note">読み込んでいます…</p>';
+  let R;try{const r=await fetch('data/mortal-s42.json',{cache:'no-store'});if(!r.ok)throw 0;R=await r.json()}catch(err){out.innerHTML='<p class="note">まだ検討結果がありません。GitHub の計算機での検討が終わると表示されます。</p>';return}
+  const G=R.games;const D=R.decisions.filter(d=>d.n>1&&!d.u&&!d.me);
+  const groups=[...BOTS.map(B=>({n:B.n,f:d=>G[d.g].bot===B.n&&G[d.g].seat===d.s})),{n:'同卓相手',f:d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n)}];
+  const rowsDef=[
+    {l:'全体',f:()=>true},
+    {l:'打牌（2向聴以上）',f:d=>s42cat(d)==='打牌'&&d.sh>=2},
+    {l:'打牌（1向聴）',f:d=>s42cat(d)==='打牌'&&d.sh===1},
+    {l:'打牌（聴牌）',f:d=>s42cat(d)==='打牌'&&d.sh===0},
+    {l:'打牌（他家リーチ中）',f:d=>s42cat(d)==='打牌'&&d.rr>0},
+    {l:'リーチ判断',f:d=>s42cat(d)==='リーチ'},
+    {l:'鳴き判断',f:d=>s42cat(d)==='鳴き'},
+    {l:'和了判断',f:d=>s42cat(d)==='和了'}];
+  const stat=ds=>{const n=ds.length;if(!n)return null;const m=ds.filter(d=>d.real===d.best).length;return {n,rate:100*m/n,ql:ds.reduce((a,d)=>a+d.ql,0)/n,bad:100*ds.filter(d=>d.pr<5).length/n}};
+  const cell=s=>s?`<td>${s.rate.toFixed(1)}%<small>${s.n}回・損失${s.ql.toFixed(3)}・悪手${s.bad.toFixed(1)}%</small></td>`:'<td>—</td>';
+  const per=groups.map(gp=>D.filter(gp.f));
+  const dir=ds=>{const c=ds.filter(d=>s42cat(d)==='鳴き'),r=ds.filter(d=>s42cat(d)==='リーチ');return{
+    callOver:c.filter(d=>isCall(d.real)&&!isCall(d.best)).length,callUnder:c.filter(d=>!isCall(d.real)&&isCall(d.best)).length,callN:c.length,
+    riichiOver:r.filter(d=>d.real===37&&d.best!==37).length,riichiUnder:r.filter(d=>d.real!==37&&d.best===37).length,riichiN:r.length}};
+  const dirs=per.map(dir);
+  const nG=BOTS.map(B=>G.filter(g=>g.bot===B.n).length);
+  out.innerHTML=`<p class="note">対局数：${BOTS.map((B,i)=>`${esc(B.n)} ${nG[i]}局`).join('・')}（検討日時 ${esc(R.generated.replace('T',' ').slice(0,16))} UTC）。各欄の大きい数字は Mortal-S42 の最善手と一致した割合、小さい字は判断回数・平均Q損失（小さいほど Mortal に近い）・悪手率（Mortal がその手を選ぶ確率5%未満）です。</p>
+  <div class="scroll"><table class="cmp"><thead><tr><th>場面</th>${groups.map(gp=>`<th>${esc(gp.n)}</th>`).join('')}</tr></thead><tbody>
+  ${rowsDef.map(rd=>`<tr><td>${esc(rd.l)}</td>${per.map(ds=>cell(stat(ds.filter(rd.f)))).join('')}</tr>`).join('')}
+  <tr><td>鳴きすぎ／鳴かなすぎ<small>Mortalは見送り・本人は鳴いた／その逆（鳴き判断の回数に対する割合）</small></td>${dirs.map(x=>`<td>${x.callN?(100*x.callOver/x.callN).toFixed(1)+'%／'+(100*x.callUnder/x.callN).toFixed(1)+'%':'—'}</td>`).join('')}</tr>
+  <tr><td>リーチしすぎ／ダマすぎ<small>Mortalはダマ・本人はリーチ／その逆（回数）</small></td>${dirs.map(x=>`<td>${x.riichiN?x.riichiOver+'回／'+x.riichiUnder+'回':'—'}</td>`).join('')}</tr>
+  </tbody></table></div>
+  <div class="traits">${BOTS.map((B,bi)=>{const top=per[bi].filter(d=>d.real!==d.best).sort((a,b)=>b.ql-a.ql).slice(0,8);
+    return `<div class="trait"><h3>${esc(B.n)}：Mortal と最も意見が分かれた場面</h3><ul>${top.map(d=>{const g=G[d.g];return `<li>${esc(g.d)} ${esc(d.k)} ${d.t}巡目（${d.sh===0?'聴牌':d.sh+'向聴'}${d.rr?'・他家リーチ中':''}）：本人「${esc(ACT(d.real))}」→ Mortal「${esc(ACT(d.best))}」<small class="note">（Mortal がこの手を選ぶ確率 ${d.pr}%）</small></li>`}).join('')}</ul></div>`}).join('')}</div>`;
 });
-$('#comboList').addEventListener('click',async e=>{const b=e.target.closest('[data-ccopy]');if(!b)return;const it=comboItems[+b.dataset.ccopy];if(await copyText(it.json)){b.textContent='コピーしました';setTimeout(()=>b.textContent='JSONをコピー',2000)}});
 /* ===== ④ Mortal 検討キット ===== */
 let kitItems=[];
 const kitUrls=()=>store.get('kitUrls',{});
