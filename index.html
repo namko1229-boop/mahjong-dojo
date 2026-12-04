@@ -114,7 +114,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .cand{display:grid;grid-template-columns:minmax(0,9em) 1fr 4.5em;gap:8px;align-items:center;font-size:14px}
 .cand .b{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.cand .b i{display:block;height:100%;background:var(--felt)}
 .cand.me{font-weight:700;color:var(--red)}
-.duo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:8px}
+.duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:8px}
 @media(max-width:1000px){.duo{grid-template-columns:minmax(0,1fr)}}
 .duo-l .board{max-width:min(100%,calc((100vh - 300px) / 0.62));margin:0}
 .duo-l .dec{margin-top:10px;padding:12px 14px}
@@ -126,6 +126,19 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .duo-r .t{width:19px;height:26px;font-size:11px}.duo-r .t i{font-size:7px}.duo-r .t.z{font-size:12px}
 .duo-r .t.big{width:26px;height:35px;font-size:14px}.duo-r .t.big i{font-size:9px}.duo-r .t.big.z{font-size:16px}
 .duo-l .dec .vs{font-size:15px}.duo-l .dec{gap:7px}
+.duo-l .board{max-width:min(100%,calc((100vh - var(--vres,250px)) / 0.62))!important}
+.duo-l .dec{padding:8px 12px;gap:4px}
+.dec .dtop{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;font-size:13px}
+.dec .dtop .sit{font-size:13px;color:var(--mute)}
+.duo-l .dec .vs{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:16px}
+.dec .cands{display:grid;gap:2px}.dec .cand{font-size:13px;grid-template-columns:minmax(0,11em) 1fr 4.5em}
+.vsz{margin-left:auto;font-size:13px;display:inline-flex;gap:4px;align-items:center}
+.vsz button{min-height:32px;min-width:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.vsz button[aria-pressed=true]{background:var(--felt);color:var(--ivory)}
+.games button.seen{opacity:.6;background:var(--bg)}.games button.seen:hover{opacity:1}
+.seenb{color:var(--felt);font-weight:700}
+.dec .mvs{display:inline-flex;gap:6px;align-items:center}
+.dec .mvs button{min-height:34px;min-width:40px;border-radius:9px;border:0;background:var(--felt);color:var(--ivory);font:inherit;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -313,11 +326,14 @@ $('#find').addEventListener('click',async e=>{
   if(!found.length){st.textContent=`「${bot}」の対局はこの期間に見つかりませんでした。期間を広げてみてください。`;return}
   const lim=(B.file||$('#onlyS42').checked)?found.length:60;
   st.textContent=$('#onlyS42').checked?`Mortal-S42 で検討済みの${found.length}局です。対局を選ぶと、天鳳ビューアの下に Mortal の推奨手が並びます。`:B.file?`全${found.length}局（新しい順）。`:`${found.length}局見つかりました（新しい順、最大60件表示）。`;
-  ul.innerHTML=found.slice(0,lim).map((g,i)=>`<li><button data-i="${i}"><div class="d">${esc(g.d)} · ${esc(g.id.slice(0,8))}${g.rank?` · <b>${g.rank}位</b> ${g.score}点`:''}</div>${g.p.map(n=>n===bot?`<b>${esc(n)}</b>`:esc(n)).join(' / ')}</button></li>`).join('');
+  const seen=store.get('seen',{});
+  ul.innerHTML=found.slice(0,lim).map((g,i)=>{const sv=seen[g.id];return `<li><button data-i="${i}" class="${sv?'seen':''}"><div class="d">${sv?`<span class="seenb">✓ 見た${sv.total?`（${sv.max}/${sv.total}場面）`:''}</span> `:''}${esc(g.d)} · ${esc(g.id.slice(0,8))}${g.rank?` · <b>${g.rank}位</b> ${g.score}点`:''}</div>${g.p.map(n=>n===bot?`<b>${esc(n)}</b>`:esc(n)).join(' / ')}</button></li>`}).join('');
   loadS42().then(S=>{if(!S)return;ul.querySelectorAll('button[data-i]').forEach(b=>{const gg=found[+b.dataset.i];if(gg&&S.idx[gg.id]!=null&&!b.querySelector('.s42m'))b.querySelector('.d').insertAdjacentHTML('beforeend',' · <b class="s42m" style="color:var(--felt)">Mortal検討済み</b>')})});
   ul.onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;ul.querySelectorAll('button').forEach(x=>x.classList.toggle('cur',x===b));const g=found[+b.dataset.i];await openGame(g,bot)};
 });
 async function openGame(g,bot){
+  {const s=store.get('seen',{});s[g.id]=Object.assign({max:0,total:0},s[g.id],{t:Date.now()});store.set('seen',s);
+   const b=[...document.querySelectorAll('#games button.cur')][0];if(b&&!b.classList.contains('seen')){b.classList.add('seen');b.querySelector('.d').insertAdjacentHTML('afterbegin','<span class="seenb">✓ 見た</span> ')}}
   const view=$('#view1');view.innerHTML='<p class="note">牌譜を取得しています…</p>';
   try{let text=null,netErr=false;const base=new Date(g.d+'T00:00:00');
     for(const off of[0,-1,1]){const dt=new Date(base);dt.setDate(dt.getDate()+off);const d=ymdLocal(dt).replace(/-/g,'/');let r;try{r=await fetch(LOG(d,g.id))}catch(e){netErr=true;break}if(r.ok){text=await gunzipText(await r.arrayBuffer());break}}
@@ -367,7 +383,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   const kOf=i=>{let k=0;kStarts.forEach((s,n)=>{if(s<=i)k=n});return k};
   const all=S.rows.filter(d=>d.g===gi&&d.s===seat).sort((a,b)=>a.i-b.i);
   if(!all.length||all[0].i==null){box.innerHTML='<h3>Mortal-S42 と並べて見る</h3><p class="note">この検討結果には盤面表示用の情報がまだありません。検討のやり直しが終わると表示できます。</p>';return}
-  let onlyDiff=false,pos=0;
+  let onlyDiff=false,pos=Math.min((store.get('seen',{})[g.id]||{}).pos||0,all.length-1);
   const list=()=>onlyDiff?all.filter(d=>d.real!==d.best):all;
   const names=g.p,W='東南西北';
   const kLabels=kStarts.map(s=>{const e=ev[s];return W['ESWN'.indexOf(e.bakaze)]+e.kyoku+'局'+(e.honba?` ${e.honba}本場`:'')});
@@ -375,7 +391,8 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   <p class="note small">赤枠＝実際に切った牌、点線＝Mortal の推奨、黄枠＝鳴き・ロン判断のきっかけの牌。局を移ると左の天鳳ビューアも同じ局になります。キーボードの ← → でも進めます。</p>
   <div class="kys"></div>
   <div class="ctl"><button class="btn" data-mv="-1">◀ 前</button><button class="btn" data-mv="1">次 ▶</button>
-  <label><input type="checkbox" class="od"> Mortal と違う場面だけ</label><span class="note cnt"></span></div>
+  <label><input type="checkbox" class="od"> Mortal と違う場面だけ</label><span class="note cnt"></span>
+  <span class="vsz">ビューア <button data-sz="s">小</button><button data-sz="m">中</button><button data-sz="l">大</button></span></div>
   <div class="tbl"></div>`;
   const dec=document.createElement('div');dec.className='dec mp';(opt.decTarget||box).appendChild(dec);if(opt.ky)opt.ky.style.display='none';
   const kys=box.querySelector('.kys'),tbl=box.querySelector('.tbl'),cnt=box.querySelector('.cnt');
@@ -388,6 +405,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
     if(k!==lastK){lastK=k;viewer&&viewer.setKyoku(k)}
     kys.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));
     cnt.textContent=`${pos+1} / ${L.length} 場面`;
+    {const s=store.get('seen',{});const ai=all.indexOf(d);const r=s[g.id]||{};s[g.id]={t:Date.now(),pos:ai,max:Math.max(r.max||0,ai+1),total:all.length};store.set('seen',s)}
     const st=boardAt(ev,d.i,seat);const trig=ev[d.i];
     const realT=actTile(d.real),bestT=actTile(d.best);
     const seatRow=s=>{const rel=(s-seat+4)%4,lab=['自分','下家','対面','上家'][rel];const wind=W[(s-st.e.oya+4)%4];
@@ -402,16 +420,20 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
     const sit=trig.type==='tsumo'||trig.type==='reach'||((trig.type==='chi'||trig.type==='pon')&&trig.actor===seat)?(trig.type==='reach'?'リーチ宣言後の打牌':'自分の手番（何を切るか・リーチ・和了など）'):`${['自分','下家','対面','上家'][(trig.actor-seat+4)%4]}の${trig.type==='dahai'?'打 '+tname2(trig.pai):'行動'}に対して（鳴く・ロン・見送り）`;
     const cands=[];for(let n=0;n<d.top.length;n+=2)cands.push([d.top[n],d.top[n+1]]);
     if(!cands.some(c=>c[0]===d.real))cands.push([d.real,d.pr]);
-    dec.innerHTML=`<div class="sit">場面：${esc(sit)}${d.u?'<br><small class="note">※他家のポン・ロンが優先されたため、本人の判断は記録に残っていない可能性があります</small>':''}</div>
-    <div class="vs"><span>${esc(bot)}</span><b>${esc(ACT(d.real))}</b><span>Mortal</span><b>${esc(ACT(d.best))}</b></div>
-    <span class="tag ${d.real===d.best?'':'no'}">${d.real===d.best?'Mortal と一致':'Mortal と不一致（評価値の差 '+d.ql.toFixed(3)+'）'}</span>
-    <div><div class="note" style="margin-bottom:4px">Mortal-S42 の候補（選ぶ確率）</div>${cands.map(([a,p])=>`<div class="cand ${a===d.real?'me':''}"><span>${esc(ACT(a))}${a===d.real?' ←実際':''}</span><span class="b"><i style="width:${Math.max(1,p)}%"></i></span><span style="text-align:right">${p>=0.01?p.toFixed(1)+'%':'<0.01%'}</span></div>`).join('')}</div>`;
+    dec.innerHTML=`<div class="dtop"><span class="mvs"><button data-mv="-1" aria-label="前の場面">◀</button><span class="note">${pos+1}/${L.length}</span><button data-mv="1" aria-label="次の場面">▶</button></span><span class="sit">${esc(sit)}</span><span class="tag ${d.real===d.best?'':'no'}">${d.real===d.best?'Mortal と一致':'不一致（評価値の差 '+d.ql.toFixed(3)+'）'}</span></div>${d.u?'<small class="note">※他家のポン・ロンが優先されたため、本人の判断は記録に残っていない可能性があります</small>':''}
+    <div class="vs"><span>${esc(bot)} <b>${esc(ACT(d.real))}</b></span><span>Mortal <b>${esc(ACT(d.best))}</b></span></div>
+    <div class="cands">${cands.map(([a,p])=>`<div class="cand ${a===d.real?'me':''}"><span>${esc(ACT(a))}${a===d.real?' ←実際':''}</span><span class="b"><i style="width:${Math.max(1,p)}%"></i></span><span style="text-align:right">${p>=0.01?p.toFixed(1)+'%':'<0.01%'}</span></div>`).join('')}</div>`;
   };
   const tname2=p=>{const i=paiIdx(p);return i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]+(p.endsWith('r')?'（赤）':'')};
-  box.querySelector('.ctl').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
+  const SZ={s:'440px',m:'250px',l:'150px'};const setSz=k=>{document.documentElement.style.setProperty('--vres',SZ[k]);store.set('vsz',k);box.querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===k));dispatchEvent(new Event('resize'))};
+  setSz(store.get('vsz','m'));
+  box.querySelector('.ctl').addEventListener('click',e=>{const z=e.target.closest('[data-sz]');if(z){setSz(z.dataset.sz);return}const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
   box.querySelector('.od').addEventListener('change',e=>{const cur=list()[pos];onlyDiff=e.target.checked;const L=list();const j=cur?L.findIndex(d=>d.i>=cur.i):0;pos=j<0?L.length-1:j;draw()});
   kys.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k;const j=list().findIndex(d=>kOf(d.i)===k);if(j>=0){pos=j;draw()}else{lastK=k;viewer&&viewer.setKyoku(k);kys.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.k===k))}});
-  box.tabIndex=0;box.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){pos++;draw();e.preventDefault()}if(e.key==='ArrowLeft'){pos--;draw();e.preventDefault()}});
+  dec.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
+  if(window.__mpKey)removeEventListener('keydown',window.__mpKey);
+  window.__mpKey=e=>{if(!document.body.contains(box))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&document.activeElement.type!=='checkbox')return;if(e.key==='ArrowRight'){pos++;draw();e.preventDefault()}if(e.key==='ArrowLeft'){pos--;draw();e.preventDefault()}};
+  addEventListener('keydown',window.__mpKey);
   draw();
 }
 
