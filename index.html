@@ -162,6 +162,8 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 
 .myrev{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .myrev h2{margin-top:0}
+.mr-add{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0 12px}.mr-add label{display:block;margin-bottom:6px}.mr-add .note{margin:6px 0 0}
+
 .mr-kpi{display:flex;flex-wrap:wrap;gap:10px 22px;margin:8px 0}
 .mr-kpi div{display:flex;flex-direction:column}.mr-kpi b{font-size:24px;line-height:1.2}.mr-kpi small{color:var(--mute);font-size:12px}
 .mr-ref{font-size:12px;color:var(--mute)}
@@ -233,18 +235,13 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <div class="view" id="view2"></div>
   <div class="myrev" id="myrev" style="margin-top:22px">
     <h2>自分の検討記録（Miai）</h2>
-    <p class="note">Miaiで検討した自分の牌譜の結果をためて、悪手率と、どんな場面で悪手が出ているかを見ます。Miaiの結果のURLをClaudeに渡すと、ここに追加されます。</p>
+    <p class="note">Miaiで検討した自分の牌譜の結果をためて、悪手率と、どんな場面で悪手が出ているかを見ます。</p>
+    <div class="mr-add">
+      <label for="mrUrl"><b>Miai の検討結果ページのURLを入れる</b></label>
+      <div class="row"><input type="text" id="mrUrl" placeholder="https://riichi.miai.moe/r/…" style="flex:1 1 300px"><button class="btn go" id="mrAdd">追加して集計を更新</button></div>
+      <p class="note" id="mrSt" aria-live="polite">複数のURLを改行やスペースで区切って、まとめて入れることもできます。追加した記録はこのブラウザに保存されます。</p>
+    </div>
     <div id="myrevOut"><p class="note">読み込み中…</p></div>
-    <details class="manual" style="margin-top:10px"><summary>自分でこのブラウザに追加する</summary>
-      <ol class="steps">
-        <li>Miaiの結果ページのURL（https://riichi.miai.moe/r/〜）を下の欄に貼り、「データのページを開く」を押す</li>
-        <li>開いたページの文字をすべて選んでコピーし（Ctrl+A → Ctrl+C）、下の大きな欄に貼る</li>
-        <li>「追加する」を押す（このブラウザだけに保存されます）</li>
-      </ol>
-      <div class="row"><input type="text" id="mrUrl" placeholder="https://riichi.miai.moe/r/…" style="flex:1 1 260px"><button class="btn" id="mrOpen">データのページを開く</button></div>
-      <textarea id="mrJson" placeholder="ここに貼り付け" style="margin-top:8px"></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn go" id="mrAdd">追加する</button><span class="note" id="mrSt"></span></div>
-    </details>
   </div>
 </section>
 
@@ -817,15 +814,24 @@ function mrRender(){const box=$('#myrevOut');const all=[...mrFile.map(r=>({...mr
   box.querySelectorAll('[data-mrdel]').forEach(b=>b.addEventListener('click',()=>{store.set('myrev',mrLocal().filter(r=>r.id!==b.dataset.mrdel));mrRender()}));
 }
 const mrId=u=>{const m=String(u).match(/\/r\/([0-9a-f]+)/i)||String(u).match(/^([0-9a-f]{12,})$/i);return m?m[1]:null};
-$('#mrOpen').addEventListener('click',()=>{const id=mrId($('#mrUrl').value.trim());if(!id){$('#mrSt').textContent='MiaiのURL（https://riichi.miai.moe/r/〜）を入れてください。';return}window.open('https://riichi.miai.moe/api/reviews/'+id,'_blank','noopener')});
-$('#mrAdd').addEventListener('click',()=>{const st=$('#mrSt');let j;try{j=JSON.parse($('#mrJson').value.trim())}catch(e){st.textContent='読み込めませんでした。データのページの文字をすべてコピーして貼ってください。';return}
-  if(!j||!(j.review||j.events)){st.textContent='Miaiの検討データではないようです。';return}
-  if(j.status&&j.status!=='done'){st.textContent='Miaiの検討がまだ終わっていません。少し待ってからやり直してください。';return}
-  const id=j.id||mrId($('#mrUrl').value.trim())||('x'+Date.now());
-  if(mrFile.some(r=>r.id===id)){st.textContent='この対局はすでに記録にあります。';return}
-  const sm=MiaiReview.summarize(j,id);const rv=j.review||j;
-  const rec={id,names:sm.names,seat:sm.seat,mode:sm.mode,miai:sm.miai,final:sm.final,place:sm.place,items:sm.items,added:new Date().toISOString().slice(0,10),rule:(rv.events&&rv.events[0]&&rv.events[0].rule&&rv.events[0].rule.disp)||'',url:'https://riichi.miai.moe/r/'+id};
-  const L=mrLocal().filter(r=>r.id!==id);L.push(rec);store.set('myrev',L);$('#mrJson').value='';st.textContent=`追加しました（判断 ${sm.total.n}、悪手 ${sm.total.b}）。`;mrRender()});
+async function mrAddOne(id){
+  if(mrFile.some(r=>r.id===id)||mrLocal().some(r=>r.id===id))return {id,ok:false,msg:'すでに記録にあります'};
+  let j;try{const r=await fetch('https://riichi.miai.moe/api/reviews/'+id,{cache:'no-store'});if(!r.ok)return {id,ok:false,msg:r.status===404?'見つかりません':'読み込めませんでした（'+r.status+'）'};j=await r.json()}catch(e){return {id,ok:false,msg:'Miai に接続できませんでした'}}
+  if(j.status&&j.status!=='done')return {id,ok:false,msg:'Miai の検討がまだ終わっていません'};
+  if(!j.review)return {id,ok:false,msg:'検討データがありません'};
+  const sm=MiaiReview.summarize(j,id);const rv=j.review;
+  const rec={id,names:sm.names,seat:sm.seat,mode:sm.mode,miai:sm.miai,final:sm.final,place:sm.place,items:sm.items,added:new Date().toISOString().slice(0,10),
+    rule:(rv.events&&rv.events[0]&&rv.events[0].rule&&rv.events[0].rule.disp)||'',url:'https://riichi.miai.moe/r/'+id};
+  const L=mrLocal();L.push(rec);store.set('myrev',L);return {id,ok:true,msg:`判断 ${sm.total.n}・悪手 ${sm.total.b}`}}
+$('#mrAdd').addEventListener('click',async()=>{const st=$('#mrSt');const raw=$('#mrUrl').value;
+  const ids=[...new Set((raw.match(/\/r\/([0-9a-f]{8,})/gi)||[]).map(x=>x.slice(3)).concat((raw.match(/(^|\s)([0-9a-f]{16,})(?=\s|$)/gi)||[]).map(x=>x.trim())))];
+  if(!ids.length){st.textContent='Miai の検討結果ページのURL（https://riichi.miai.moe/r/〜）を入れてください。';return}
+  const btn=$('#mrAdd');btn.disabled=true;const res=[];
+  for(const id of ids){st.textContent=`読み込み中…（${res.length+1}/${ids.length}）`;res.push(await mrAddOne(id))}
+  btn.disabled=false;const ok=res.filter(r=>r.ok).length;
+  st.textContent=(ok?`${ok}件を追加し、集計を更新しました。`:'追加できませんでした。')+res.filter(r=>!r.ok).map(r=>` ${r.id.slice(0,8)}…：${r.msg}`).join('');
+  if(ok)$('#mrUrl').value='';mrRender()});
+$('#mrUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#mrAdd').click()});
 mrLoad();
 
 /* ===== ④ 打ち方の特徴（集計表） ===== */
