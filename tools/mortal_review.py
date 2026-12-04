@@ -248,10 +248,23 @@ def main():
             done += 1
             print(f'{bot} {done}/{args.games} {g["id"][:8]} {len(decs)}判断 {time.time() - t0:.1f}s', flush=True)
 
+    # サイトで読みやすいよう、選択肢が1つしかない判断を除いて配列形式に詰める
+    kyokus, kidx, rows = [], {}, []
+    for d in result['decisions']:
+        if d['n'] <= 1:
+            continue
+        if d['k'] not in kidx:
+            kidx[d['k']] = len(kyokus)
+            kyokus.append(d['k'])
+        rows.append([d['g'], d['s'], kidx[d['k']], d['t'], d['sh'] if d['sh'] is not None else -9, d['rr'], d['me'],
+                     d['n'], d['real'], d['best'], round(d['ql'], 3), round(d['pr'], 2), d.get('u', 0)])
+    packed = {k: result[k] for k in ('model', 'model_sha256', 'tau', 'generated', 'games')}
+    packed.update(format='v2', kyoku=kyokus,
+                  cols=['g', 's', 'k', 't', 'sh', 'rr', 'me', 'n', 'real', 'best', 'ql', 'pr', 'u'], rows=rows)
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, ensure_ascii=False, separators=(',', ':')))
-    print(f'wrote {out} games={len(result["games"])} decisions={len(result["decisions"])}')
+    out.write_text(json.dumps(packed, ensure_ascii=False, separators=(',', ':')))
+    print(f'wrote {out} games={len(result["games"])} decisions={len(rows)}')
 
 
 if __name__ == '__main__':
