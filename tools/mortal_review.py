@@ -96,7 +96,7 @@ def masked(ev: dict, seat: int) -> dict:
     return ev
 
 
-def review_seat(engine, events: list[dict], seat: int) -> list[dict]:
+def review_seat(engine, events: list[dict], seat: int, with_top: bool = False) -> list[dict]:
     from libriichi.mjai import Bot
     bot = Bot(engine, seat)
     out = []
@@ -153,7 +153,12 @@ def review_seat(engine, events: list[dict], seat: int) -> list[dict]:
         mx = max(q)
         exps = {k: math.exp((v - mx) / TAU) for k, v in qmap.items()}
         z = sum(exps.values())
+        top = []
+        if with_top:  # 盤面表示用に、上位3候補と確率を残す
+            for k in sorted(qmap, key=qmap.get, reverse=True)[:3]:
+                top += [k, round(100 * exps[k] / z, 2)]
         out.append({
+            'i': i, 'top': top,
             's': seat, 'k': kyoku, 't': turn,
             'sh': meta.get('shanten'),
             'rr': sum(1 for p in range(4) if p != seat and reached[p]),
@@ -236,8 +241,9 @@ def main():
             t0 = time.time()
             try:
                 decs = []
+                bot_seat = g['p'].index(bot)
                 for seat in range(4):
-                    for d in review_seat(engine, events, seat):
+                    for d in review_seat(engine, events, seat, with_top=(seat == bot_seat)):
                         d['g'] = gi
                         decs.append(d)
             except Exception as e:  # 1局の失敗で全体を止めない
@@ -257,10 +263,11 @@ def main():
             kidx[d['k']] = len(kyokus)
             kyokus.append(d['k'])
         rows.append([d['g'], d['s'], kidx[d['k']], d['t'], d['sh'] if d['sh'] is not None else -9, d['rr'], d['me'],
-                     d['n'], d['real'], d['best'], round(d['ql'], 3), round(d['pr'], 2), d.get('u', 0)])
+                     d['n'], d['real'], d['best'], round(d['ql'], 3), round(d['pr'], 2), d.get('u', 0),
+                     d['i'], d['top']])
     packed = {k: result[k] for k in ('model', 'model_sha256', 'tau', 'generated', 'games')}
     packed.update(format='v2', kyoku=kyokus,
-                  cols=['g', 's', 'k', 't', 'sh', 'rr', 'me', 'n', 'real', 'best', 'ql', 'pr', 'u'], rows=rows)
+                  cols=['g', 's', 'k', 't', 'sh', 'rr', 'me', 'n', 'real', 'best', 'ql', 'pr', 'u', 'i', 'top'], rows=rows)
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(packed, ensure_ascii=False, separators=(',', ':')))
