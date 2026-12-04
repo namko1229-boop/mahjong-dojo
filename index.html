@@ -152,6 +152,8 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 @media(max-width:1000px){.duo.solo{grid-template-columns:minmax(0,1fr)}}
 .dec .kinfo{font-weight:700;font-size:14px}
 .dec .vsz{margin-left:0}
+.dec .tosync{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--felt);background:var(--bg);color:var(--felt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.dec .hint{font-size:12px;color:var(--mute);margin:0}
 </style>
 </head>
 <body>
@@ -291,12 +293,14 @@ function mjaiToTenhou(text,names){
 }
 
 /* ===== 天鳳ビューアの描画 ===== */
-function renderView(box,{text,names,title}){
+function renderView(box,{text,names,title,seat}){
   let conv;try{conv=mjaiToTenhou(text,names)}catch(e){box.innerHTML=`<p class="err">変換できませんでした：${esc(e.message)}</p>`;return}
   conv.json.title=['麻雀AI道場',title||''];
   let ki=-1;
-  const url=log=>'https://tenhou.net/5/#json='+encodeURIComponent(JSON.stringify({...conv.json,log}));
-  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(title||'牌譜')}</h2><a class="btn go" href="${esc(url(conv.json.log))}" target="_blank" rel="noopener">天鳳を別タブで開く</a></div>
+  // 天鳳ビューアは # 以降の変更では読み込み直さないので、局は ?ts= で指定する（読み込み直しになる）
+  const fullHash='#json='+encodeURIComponent(JSON.stringify(conv.json));
+  const url=(k)=>{const q=[];if(seat>=0)q.push('tw='+seat);if(k>=0)q.push('ts='+k);return 'https://tenhou.net/5/'+(q.length?'?'+q.join('&'):'')+fullHash};
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(title||'牌譜')}</h2><a class="btn go" href="${esc(url(-1))}" target="_blank" rel="noopener">天鳳を別タブで開く</a></div>
   <div class="ky"><button data-i="-1">全局</button>${conv.summary.map((s,i)=>`<button data-i="${i}" title="${esc(s.out)}">${esc(s.label)}</button>`).join('')}</div>
   <div class="board"><iframe title="天鳳ビューア"></iframe></div>`;
   const kyBox=box.querySelector('.ky'),frame=box.querySelector('iframe'),bd=box.querySelector('.board');
@@ -306,10 +310,10 @@ function renderView(box,{text,names,title}){
     if(cw>=MIN){const hh=Math.min(Math.round(cw*RATIO),Math.round(innerHeight*0.9));frame.style.width=cw+'px';frame.style.height=hh+'px';frame.style.transform='none';bd.style.height=hh+'px'}
     else{const s=cw/MIN,hh=Math.round(MIN*RATIO);frame.style.width=MIN+'px';frame.style.height=hh+'px';frame.style.transform=`scale(${s})`;bd.style.height=Math.round(hh*s)+'px'}};
   const boardRO=new ResizeObserver(fit);boardRO.observe(bd);addEventListener('resize',fit);fit();
-  const draw=()=>{kyBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ki));frame.src=url(ki<0?conv.json.log:[conv.json.log[ki]])};
+  const draw=()=>{kyBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ki));frame.src=url(ki)};
   kyBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b){ki=+b.dataset.i;draw()}});
   draw();
-  return {setKyoku:k=>{if(ki!==k){ki=k;draw()}}};
+  return {setKyoku:k=>{ki=k;draw()}};
 }
 
 /* ===== ① 強いAIの牌譜 ===== */
@@ -352,7 +356,7 @@ async function openGame(g,bot){
     for(const off of[0,-1,1]){const dt=new Date(base);dt.setDate(dt.getDate()+off);const d=ymdLocal(dt).replace(/-/g,'/');let r;try{r=await fetch(LOG(d,g.id))}catch(e){netErr=true;break}if(r.ok){text=await gunzipText(await r.arrayBuffer());break}}
     if(netErr){view.innerHTML=netErrMsg('牌譜');return}
     if(!text)throw new Error('牌譜ファイルが見つかりませんでした（RiichiLab側にまだ保存されていない可能性があります）');
-    const viewer=renderView(view,{text,names:g.p,title:`${bot} の対局（${g.d}）`});
+    const viewer=renderView(view,{text,names:g.p,title:`${bot} の対局（${g.d}）`,seat:g.p.indexOf(bot)});
     const duo=document.createElement('div');duo.className='duo';const left=document.createElement('div');left.className='duo-l';const right=document.createElement('div');right.className='duo-r';
     duo.append(left,right);view.appendChild(duo);const bd=view.querySelector('.board');if(bd)left.appendChild(bd);
     view.scrollIntoView({behavior:'smooth'});
@@ -410,7 +414,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   const draw=()=>{
     const L=list();if(!L.length){tbl.innerHTML='';dec.innerHTML='<p class="note">該当する場面がありません。</p>';cnt.textContent='';return}
     pos=Math.max(0,Math.min(pos,L.length-1));const d=L[pos];const k=kOf(d.i);
-    if(k!==lastK){lastK=k;viewer&&viewer.setKyoku(k)}
+    lastK=k;
     kys.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));
     cnt.textContent=`${pos+1} / ${L.length} 場面`;
     {const s=store.get('seen',{});const ai=all.indexOf(d);const r=s[g.id]||{};s[g.id]={t:Date.now(),pos:ai,max:Math.max(r.max||0,ai+1),total:all.length};store.set('seen',s)}
@@ -428,9 +432,9 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
     const sit=trig.type==='tsumo'||trig.type==='reach'||((trig.type==='chi'||trig.type==='pon')&&trig.actor===seat)?(trig.type==='reach'?'リーチ宣言後の打牌':'自分の手番（何を切るか・リーチ・和了など）'):`${['自分','下家','対面','上家'][(trig.actor-seat+4)%4]}の${trig.type==='dahai'?'打 '+tname2(trig.pai):'行動'}に対して（鳴く・ロン・見送り）`;
     const cands=[];for(let n=0;n<d.top.length;n+=2)cands.push([d.top[n],d.top[n+1]]);
     if(!cands.some(c=>c[0]===d.real))cands.push([d.real,d.pr]);
-    dec.innerHTML=`<div class="dtop"><span class="mvs"><button data-mv="-1" aria-label="前の場面">◀</button><span class="note">${pos+1}/${L.length}</span><button data-mv="1" aria-label="次の場面">▶</button></span><span class="kinfo">${esc(kLabels[k])} ${jun}巡目</span><label class="odl"><input type="checkbox" class="od" ${onlyDiff?'checked':''}> 違う場面だけ</label><span class="sit">${esc(sit)}</span><span class="tag ${d.real===d.best?'':'no'}">${d.real===d.best?'Mortal と一致':'不一致（評価値の差 '+d.ql.toFixed(3)+'）'}</span><span class="vsz">ビューア ${[['s','小'],['m','中'],['l','大']].map(([z,l])=>`<button data-sz="${z}" aria-pressed="${store.get('vsz','m')===z}">${l}</button>`).join('')}</span></div>${d.u?'<small class="note">※他家のポン・ロンが優先されたため、本人の判断は記録に残っていない可能性があります</small>':''}
+    dec.innerHTML=`<div class="dtop"><span class="mvs"><button data-mv="-1" aria-label="前の場面">◀</button><span class="note">${pos+1}/${L.length}</span><button data-mv="1" aria-label="次の場面">▶</button></span><span class="kinfo">${esc(kLabels[k])} ${jun}巡目</span><button class="tosync" data-sync="${k}">天鳳をこの局へ</button><label class="odl"><input type="checkbox" class="od" ${onlyDiff?'checked':''}> 違う場面だけ</label><span class="sit">${esc(sit)}</span><span class="tag ${d.real===d.best?'':'no'}">${d.real===d.best?'Mortal と一致':'不一致（評価値の差 '+d.ql.toFixed(3)+'）'}</span><span class="vsz">ビューア ${[['s','小'],['m','中'],['l','大']].map(([z,l])=>`<button data-sz="${z}" aria-pressed="${store.get('vsz','m')===z}">${l}</button>`).join('')}</span></div>${d.u?'<small class="note">※他家のポン・ロンが優先されたため、本人の判断は記録に残っていない可能性があります</small>':''}
     <div class="vs"><span>${esc(bot)} <b>${esc(ACT(d.real))}</b></span><span>Mortal <b>${esc(ACT(d.best))}</b></span></div>
-    <div class="cands">${cands.map(([a,p])=>`<div class="cand ${a===d.real?'me':''}"><span>${esc(ACT(a))}${a===d.real?' ←実際':''}</span><span class="b"><i style="width:${Math.max(1,p)}%"></i></span><span style="text-align:right">${p>=0.01?p.toFixed(1)+'%':'<0.01%'}</span></div>`).join('')}</div>`;
+    <p class="hint">天鳳の左上「手牌 ON」を押すと他家の手牌が隠れます（「天鳳をこの局へ」で読み込み直すと元に戻ります）。</p><div class="cands">${cands.map(([a,p])=>`<div class="cand ${a===d.real?'me':''}"><span>${esc(ACT(a))}${a===d.real?' ←実際':''}</span><span class="b"><i style="width:${Math.max(1,p)}%"></i></span><span style="text-align:right">${p>=0.01?p.toFixed(1)+'%':'<0.01%'}</span></div>`).join('')}</div>`;
   };
   const tname2=p=>{const i=paiIdx(p);return i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]+(p.endsWith('r')?'（赤）':'')};
   const SZ={s:'420px',m:'240px',l:'130px'};const setSz=k=>{document.documentElement.style.setProperty('--vres',SZ[k]);store.set('vsz',k);dec.querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===k));dispatchEvent(new Event('resize'))};
@@ -438,7 +442,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   box.querySelector('.ctl').addEventListener('click',e=>{const z=e.target.closest('[data-sz]');if(z){setSz(z.dataset.sz);return}const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
   dec.addEventListener('change',e=>{if(!e.target.classList.contains('od'))return;const cur=list()[pos];onlyDiff=e.target.checked;const L=list();const j=cur?L.findIndex(d=>d.i>=cur.i):0;pos=j<0?L.length-1:j;draw()});
   kys.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k;const j=list().findIndex(d=>kOf(d.i)===k);if(j>=0){pos=j;draw()}else{lastK=k;viewer&&viewer.setKyoku(k);kys.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.k===k))}});
-  dec.addEventListener('click',e=>{const z=e.target.closest('[data-sz]');if(z){setSz(z.dataset.sz);return}const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
+  dec.addEventListener('click',e=>{const sy=e.target.closest('[data-sync]');if(sy){viewer&&viewer.setKyoku(+sy.dataset.sync);return}const z=e.target.closest('[data-sz]');if(z){setSz(z.dataset.sz);return}const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
   if(window.__mpKey)removeEventListener('keydown',window.__mpKey);
   window.__mpKey=e=>{if(!document.body.contains(box))return;if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&document.activeElement.type!=='checkbox')return;if(e.key==='ArrowRight'){pos++;draw();e.preventDefault()}if(e.key==='ArrowLeft'){pos--;draw();e.preventDefault()}};
   addEventListener('keydown',window.__mpKey);
