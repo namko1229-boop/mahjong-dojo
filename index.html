@@ -146,7 +146,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
     <ol class="steps">
       <li>下の一覧の「JSONをコピー」を押す</li>
       <li>普段のブラウザで <a href="https://mjai.ekyu.moe/ja.html" target="_blank" rel="noopener" style="color:var(--ivory)">mjai.ekyu.moe</a> を開き、「カスタム牌譜 (tenhou.net/6 JSON)」を選んで貼り付ける</li>
-      <li>「対象プレイヤー」を一覧に書いてある番号にする。AIは Mortal、ネットワークは「4.1b（バランスタイプ）」、UIは「Classic」</li>
+      <li>「対象プレイヤー」を、一覧に書いてある番号（例：西家スタートなら「2 (東1局西家)」）にする。AIは Mortal、ネットワークは「4.1b（バランスタイプ）」、UIは「Classic」</li>
       <li>ロボット確認をして送信。開いた結果ページのURLを、その行の欄に貼る</li>
       <li>全部終わったら「結果URLをまとめてコピー」を押し、Claude とのチャットに貼る</li>
     </ol>
@@ -443,7 +443,7 @@ $('#kitMake').addEventListener('click',async e=>{
   const saved=kitUrls();
   st.textContent=`${kitItems.length}局を用意しました。上から順に検討してください。`;
   box.innerHTML=kitItems.map((it,i)=>`<div class="kr"><div><b>${esc(it.bot)}</b> <span class="d">${esc(it.g.d)} · ${esc(it.g.id.slice(0,8))}</span><div class="d">${it.g.p.map((p,s)=>s===it.seat?`<b>${esc(p)}</b>`:esc(p)).join(' / ')}</div></div>
-    <div class="d" style="text-align:center">対象プレイヤー<br><b class="seat">${it.seat}</b></div>
+    <div class="d" style="text-align:center">${esc(it.bot)} は<br><b class="seat">${'東南西北'[it.seat]}家スタート</b><br>対象プレイヤー：<b>${it.seat}</b>（東1局${'東南西北'[it.seat]}家）</div>
     <button class="btn" data-copy="${i}">JSONをコピー</button>
     <input data-url="${i}" placeholder="結果ページのURLを貼る" value="${esc(saved[it.g.id]||'')}" class="${saved[it.g.id]?'ok':''}"></div>`).join('');
 });
