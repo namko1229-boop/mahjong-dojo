@@ -60,7 +60,7 @@ jobs:
           p.write_text(re.sub(r'\s*"exe-wrapper",', '', p.read_text()))
           print(p.read_text())
           PY
-          PYO3_PYTHON="$(which python)" CARGO_TARGET_DIR="$PWD/target" cargo build --release -p libriichi
+          PYO3_PYTHON="$(which python)" CARGO_TARGET_DIR="$PWD/target" cargo build --release -p libriichi --lib
           SUFFIX="$(python -c "import sysconfig;print(sysconfig.get_config_var('EXT_SUFFIX'))")"
           cp target/release/libriichi.so "mortal/libriichi${SUFFIX}"
           ls -la mortal
