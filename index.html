@@ -79,6 +79,8 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 #mcopy{display:none;position:fixed;inset:0;background:#0008;place-items:center;z-index:50;padding:16px}
 .mc-box{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;width:min(640px,100%);display:grid;gap:10px}
 .mc-box p{margin:0}.mc-box textarea{min-height:200px}
+.combo{background:#0002;border-radius:14px;padding:14px 16px;margin-bottom:14px}.combo h3{margin:0 0 4px}
+.felt details.manual{margin-top:6px}.felt details.manual summary{color:var(--ivory)}
 </style>
 </head>
 <body>
@@ -142,7 +144,18 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
-    <h2>Mortal との乖離を調べる（検討キット）</h2>
+    <h2>Mortal との乖離を調べる</h2>
+    <div class="combo">
+      <h3>かんたん：AIごとに1回だけ送信する</h3>
+      <p class="note">AIが東家スタートの対局だけを選び、複数の半荘をつなげて1つの牌譜にします。Mortal では「対象プレイヤー」を <b>0 (東1局東家)</b> にして送信してください。</p>
+      <div class="row">
+        <label for="comboN">つなげる対局数</label>
+        <select id="comboN"><option value="5">5局</option><option value="10" selected>10局</option><option value="15">15局</option></select>
+        <button class="btn go" id="comboMake">まとめ牌譜を作る</button>
+      </div>
+      <div id="comboList" class="kit"></div>
+    </div>
+    <details class="manual"><summary>1局ずつ送信する（従来の方法）</summary>
     <ol class="steps">
       <li>下の一覧の「JSONをコピー」を押す</li>
       <li>普段のブラウザで <a href="https://mjai.ekyu.moe/ja.html" target="_blank" rel="noopener" style="color:var(--ivory)">mjai.ekyu.moe</a> を開き、「カスタム牌譜 (tenhou.net/6 JSON)」を選んで貼り付ける</li>
@@ -157,6 +170,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
       <button class="btn" id="kitCopyAll">結果URLをまとめてコピー</button>
     </div>
     <p class="note" id="kitSt">Miai B は直近の対局、zero-test2 は最後の対局から新しい順に選びます。入力したURLはこのブラウザに保存されます。</p>
+    </details>
   </div>
   <div class="kit" id="kitList"></div>
 </section>
@@ -424,6 +438,27 @@ function showManualCopy(text){
     d.querySelector('button').addEventListener('click',()=>d.style.display='none');d.addEventListener('click',e=>{if(e.target===d)d.style.display='none'})}
   const ta=d.querySelector('textarea');ta.value=text;d.style.display='grid';ta.focus();ta.select();
 }
+/* ===== ④ まとめ牌譜（AIごとに1回送信） ===== */
+let comboItems=[];
+$('#comboMake').addEventListener('click',async e=>{
+  const btn=e.currentTarget,n=+$('#comboN').value,box=$('#comboList');btn.disabled=true;box.innerHTML='<p class="note">対局を選んでいます…</p>';comboItems=[];
+  try{
+    for(const B of BOTS){
+      const gs=(await gamesFor(B,999)).filter(g=>g.p[0]===B.n);const logs=[],used=[];
+      for(const g of gs){if(logs.length>=n)break;box.innerHTML=`<p class="note">${esc(B.n)}：牌譜を準備中（${logs.length+1}/${n}）…</p>`;
+        const t=await fetchLog(g).catch(()=>null);if(!t)continue;let conv;try{conv=mjaiToTenhou(t,g.p)}catch(err){continue}
+        if(!conv.summary.some(s=>s.label.startsWith('南')))continue;
+        logs.push(...conv.json.log);used.push(g)}
+      if(!used.length)continue;
+      const json={title:['RiichiLab',`${B.n} 東家スタート ${used.length}半荘`],name:[B.n,'相手A','相手B','相手C'],rule:{disp:'RiichiLab',aka:1},log:logs};
+      comboItems.push({bot:B.n,used,json:JSON.stringify(json)})}
+  }catch(err){box.innerHTML=netErrMsg('牌譜');btn.disabled=false;return}
+  btn.disabled=false;
+  box.innerHTML=comboItems.map((it,i)=>`<div class="kr"><div><b>${esc(it.bot)}</b> <span class="d">東家スタートの${it.used.length}半荘（${esc(it.used[it.used.length-1].d)}〜${esc(it.used[0].d)}）</span><div class="d">${it.used.map(g=>esc(g.id.slice(0,8))).join(' · ')}</div></div>
+    <div class="d" style="text-align:center">対象プレイヤー<br><b class="seat">0</b><br>（東1局東家）</div>
+    <button class="btn" data-ccopy="${i}">JSONをコピー</button><div class="d">送信後の結果URLは、そのままチャットに貼ってください</div></div>`).join('')||'<p class="note">対局が見つかりませんでした。</p>';
+});
+$('#comboList').addEventListener('click',async e=>{const b=e.target.closest('[data-ccopy]');if(!b)return;const it=comboItems[+b.dataset.ccopy];if(await copyText(it.json)){b.textContent='コピーしました';setTimeout(()=>b.textContent='JSONをコピー',2000)}});
 /* ===== ④ Mortal 検討キット ===== */
 let kitItems=[];
 const kitUrls=()=>store.get('kitUrls',{});
