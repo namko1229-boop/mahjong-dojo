@@ -169,7 +169,8 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .mr-game h3{margin:0 0 4px;font-size:17px}
 .mr-com{background:var(--bg);border-radius:12px;padding:10px 14px;margin:8px 0}
 .felt .mr-com{color:var(--ink)}.felt .mr-com .note{color:var(--mute)}
-.mr-com ul{margin:6px 0;padding-left:1.3em}.mr-com li{margin:3px 0}
+.mr-com ul{margin:6px 0;padding-left:1.3em}
+.rules{margin:6px 0;padding-left:1.4em;background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px 10px 2.2em}.rules li{margin:6px 0}.mr-com li{margin:3px 0}
 .mr-bad{display:grid;gap:8px;margin-top:8px}
 .mr-b{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
 .mr-b .tags{display:flex;flex-wrap:wrap;gap:4px 8px;color:var(--mute);font-size:12px}
@@ -259,6 +260,23 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
     <h2>Mortal との乖離を調べる</h2>
+    <div class="combo" id="rulesbox">
+      <h3>Miai B から学ぶ10の法則</h3>
+      <p class="note">Miai B の500対局（5,265局）を集計し、同じ卓の相手ボット（15,795局分）と、同じ場面で Mortal-S42 が勧めた手とも比べて、人が真似しやすい形にまとめました。数字は Miai B の実際の割合です。</p>
+      <ol class="rules">
+        <li><b>打点はリーチで作る。</b>和了1回の平均は、リーチが約9,300点、副露が約5,400点、面前ダマが約6,500点です。和了の4割がリーチ、5割が副露ですが、高い手はほぼリーチから生まれています。</li>
+        <li><b>良形の聴牌は即リーチ。ただし巡目とともに控える。</b>良形（待ちが2種類以上）でリーチした割合は、1〜6巡目83%、7〜9巡目74%、10〜12巡目62%、13巡目以降37%です。</li>
+        <li><b>愚形でも9巡目までは4〜5割リーチ。13巡目以降は9割ダマ。</b>愚形のリーチ率は、1〜6巡目49%、7〜9巡目38%、10〜12巡目35%、13巡目以降13%です。Mortal-S42 より愚形リーチが多く（全体で32%対23%）、Miai B の特徴の一つです。</li>
+        <li><b>残り2枚以下の待ちではリーチしない。</b>見えていない待ち牌が2枚以下のときのリーチは0%でした。5枚以上なら64%、3〜4枚なら36%です。</li>
+        <li><b>役があって打点が足りているならダマ。</b>断么九か役牌の役があり、ドラが2枚以上あるときのリーチは17%だけです。役なしでドラ2枚以上なら48%がリーチします。</li>
+        <li><b>他家リーチを受けても、聴牌なら追っかけを考える。</b>他家リーチがあるときのリーチ率は39%で、ないとき（53%）より下がるものの、4割はぶつけています。</li>
+        <li><b>役牌は序盤ならポン、10巡目を過ぎたら半分以下。</b>役牌をポンできたときにポンした割合は、1〜6巡目82%、7〜9巡目70%、10〜12巡目45%、13巡目以降38%です。</li>
+        <li><b>鳴きは速さのため。面前で遠い手からの仕掛けは控えめに。</b>副露和了は平均5,400点と安く、面前の手から役牌以外を鳴いたのは、2向聴で約9%、1向聴で約8%です。最初の鳴きは平均6.7巡目です。</li>
+        <li><b>孤立牌は「オタ風・1・9牌 → 役牌 → 2・8牌 → 3〜7牌 → ドラ」の順に切る。</b>孤立牌を切った巡目の平均は、オタ風3.2巡目、1・9牌3.3巡目、役牌4.4巡目、2・8牌4.4巡目、3〜7牌5.2巡目、ドラ5.3巡目です。</li>
+        <li><b>浮いたドラは粘る。</b>孤立したドラを持っていても、1〜6巡目に切ったのは9%、7〜12巡目でも2割ほどです。ドラは、他の孤立牌を全部切ってから最後に手放します。</li>
+      </ol>
+      <p class="note" style="margin:6px 0 0">「役あり」は断么九と役牌（場風・自風・三元牌の刻子）だけで判定していて、平和や一盃口などは見ていません。そのため「役なし」に入っている手の一部は、実際には役があります。相手ボットも強いAIなので、多くの法則は相手と共通です（強いAIに共通する打ち方として読めます）。Mortal-S42 と比べて Miai B がはっきり違うのは、愚形や終盤でもリーチが多いことと、面前の遠い手から少し多く鳴くことです。</p>
+    </div>
     <div class="combo" id="featbox">
       <h3>Miai B の打ち方の特徴（Claude のまとめ）</h3>
       <p class="note">Miai B の60対局を1手ずつ見直し、同じ場面で Mortal-S42 が勧めた手と比べました。巡目は自分の打牌の回数（1巡目＝最初の打牌）、「現物」はリーチ者に通る牌（リーチ者の河と、リーチ後に誰かが切った牌）です。</p>
