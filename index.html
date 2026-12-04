@@ -139,6 +139,8 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .seenb{color:var(--felt);font-weight:700}
 .dec .mvs{display:inline-flex;gap:6px;align-items:center}
 .dec .mvs button{min-height:34px;min-width:40px;border-radius:9px;border:0;background:var(--felt);color:var(--ivory);font:inherit;font-weight:700;cursor:pointer}
+.dec .odl{font-size:13px;display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.duo-r .mp .ctl{margin:0 0 6px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -387,12 +389,8 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   const list=()=>onlyDiff?all.filter(d=>d.real!==d.best):all;
   const names=g.p,W='東南西北';
   const kLabels=kStarts.map(s=>{const e=ev[s];return W['ESWN'.indexOf(e.bakaze)]+e.kyoku+'局'+(e.honba?` ${e.honba}本場`:'')});
-  box.innerHTML=`<h3>Mortal-S42 と並べて見る（${esc(bot)}の判断）</h3>
-  <p class="note small">赤枠＝実際に切った牌、点線＝Mortal の推奨、黄枠＝鳴き・ロン判断のきっかけの牌。局を移ると左の天鳳ビューアも同じ局になります。キーボードの ← → でも進めます。</p>
-  <div class="kys"></div>
-  <div class="ctl"><button class="btn" data-mv="-1">◀ 前</button><button class="btn" data-mv="1">次 ▶</button>
-  <label><input type="checkbox" class="od"> Mortal と違う場面だけ</label><span class="note cnt"></span>
-  <span class="vsz">ビューア <button data-sz="s">小</button><button data-sz="m">中</button><button data-sz="l">大</button></span></div>
+  box.innerHTML=`<div class="kys" style="display:none"></div>
+  <div class="ctl"><span class="vsz">ビューア <button data-sz="s">小</button><button data-sz="m">中</button><button data-sz="l">大</button></span><span class="cnt" hidden></span></div>
   <div class="tbl"></div>`;
   const dec=document.createElement('div');dec.className='dec mp';(opt.decTarget||box).appendChild(dec);if(opt.ky)opt.ky.style.display='none';
   const kys=box.querySelector('.kys'),tbl=box.querySelector('.tbl'),cnt=box.querySelector('.cnt');
@@ -420,7 +418,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
     const sit=trig.type==='tsumo'||trig.type==='reach'||((trig.type==='chi'||trig.type==='pon')&&trig.actor===seat)?(trig.type==='reach'?'リーチ宣言後の打牌':'自分の手番（何を切るか・リーチ・和了など）'):`${['自分','下家','対面','上家'][(trig.actor-seat+4)%4]}の${trig.type==='dahai'?'打 '+tname2(trig.pai):'行動'}に対して（鳴く・ロン・見送り）`;
     const cands=[];for(let n=0;n<d.top.length;n+=2)cands.push([d.top[n],d.top[n+1]]);
     if(!cands.some(c=>c[0]===d.real))cands.push([d.real,d.pr]);
-    dec.innerHTML=`<div class="dtop"><span class="mvs"><button data-mv="-1" aria-label="前の場面">◀</button><span class="note">${pos+1}/${L.length}</span><button data-mv="1" aria-label="次の場面">▶</button></span><span class="sit">${esc(sit)}</span><span class="tag ${d.real===d.best?'':'no'}">${d.real===d.best?'Mortal と一致':'不一致（評価値の差 '+d.ql.toFixed(3)+'）'}</span></div>${d.u?'<small class="note">※他家のポン・ロンが優先されたため、本人の判断は記録に残っていない可能性があります</small>':''}
+    dec.innerHTML=`<div class="dtop"><span class="mvs"><button data-mv="-1" aria-label="前の場面">◀</button><span class="note">${pos+1}/${L.length}</span><button data-mv="1" aria-label="次の場面">▶</button></span><label class="odl"><input type="checkbox" class="od" ${onlyDiff?'checked':''}> 違う場面だけ</label><span class="sit">${esc(sit)}</span><span class="tag ${d.real===d.best?'':'no'}">${d.real===d.best?'Mortal と一致':'不一致（評価値の差 '+d.ql.toFixed(3)+'）'}</span></div>${d.u?'<small class="note">※他家のポン・ロンが優先されたため、本人の判断は記録に残っていない可能性があります</small>':''}
     <div class="vs"><span>${esc(bot)} <b>${esc(ACT(d.real))}</b></span><span>Mortal <b>${esc(ACT(d.best))}</b></span></div>
     <div class="cands">${cands.map(([a,p])=>`<div class="cand ${a===d.real?'me':''}"><span>${esc(ACT(a))}${a===d.real?' ←実際':''}</span><span class="b"><i style="width:${Math.max(1,p)}%"></i></span><span style="text-align:right">${p>=0.01?p.toFixed(1)+'%':'<0.01%'}</span></div>`).join('')}</div>`;
   };
@@ -428,7 +426,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   const SZ={s:'440px',m:'250px',l:'150px'};const setSz=k=>{document.documentElement.style.setProperty('--vres',SZ[k]);store.set('vsz',k);box.querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===k));dispatchEvent(new Event('resize'))};
   setSz(store.get('vsz','m'));
   box.querySelector('.ctl').addEventListener('click',e=>{const z=e.target.closest('[data-sz]');if(z){setSz(z.dataset.sz);return}const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
-  box.querySelector('.od').addEventListener('change',e=>{const cur=list()[pos];onlyDiff=e.target.checked;const L=list();const j=cur?L.findIndex(d=>d.i>=cur.i):0;pos=j<0?L.length-1:j;draw()});
+  dec.addEventListener('change',e=>{if(!e.target.classList.contains('od'))return;const cur=list()[pos];onlyDiff=e.target.checked;const L=list();const j=cur?L.findIndex(d=>d.i>=cur.i):0;pos=j<0?L.length-1:j;draw()});
   kys.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k;const j=list().findIndex(d=>kOf(d.i)===k);if(j>=0){pos=j;draw()}else{lastK=k;viewer&&viewer.setKyoku(k);kys.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.k===k))}});
   dec.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(b){pos+=+b.dataset.mv;draw()}});
   if(window.__mpKey)removeEventListener('keydown',window.__mpKey);
