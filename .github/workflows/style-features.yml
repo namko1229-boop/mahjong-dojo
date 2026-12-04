@@ -1,0 +1,38 @@
+name: 打ち方の特徴を集計
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/style_features.py'
+      - '.github/workflows/style-features.yml'
+      - 'data/mortal-s42.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: style-features
+  cancel-in-progress: true
+
+jobs:
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Summarize
+        run: python tools/style_features.py
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/style-features.json
+          git diff --cached --quiet && exit 0
+          git commit -m "打ち方の特徴の集計を更新"
+          git pull --rebase
+          git push
