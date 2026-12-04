@@ -1,0 +1,37 @@
+name: Miai B の癖を集計（第2弾）
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/miai_rules2.py'
+      - '.github/workflows/miai-rules.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: miai-rules2
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Summarize
+        run: python tools/miai_rules2.py
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/miai-rules2.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Miai B の癖の集計（第2弾）を更新"
+          git pull --rebase
+          git push
