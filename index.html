@@ -154,6 +154,31 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .dec .vsz{margin-left:0}
 .dec .tosync{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--felt);background:var(--bg);color:var(--felt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .dec .hint{font-size:12px;color:var(--mute);margin:0}
+
+.myrev{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.myrev h2{margin-top:0}
+.mr-kpi{display:flex;flex-wrap:wrap;gap:10px 22px;margin:8px 0}
+.mr-kpi div{display:flex;flex-direction:column}.mr-kpi b{font-size:24px;line-height:1.2}.mr-kpi small{color:var(--mute);font-size:12px}
+.mr-ref{font-size:12px;color:var(--mute)}
+table.mr{border-collapse:collapse;font-size:14px;width:100%;margin:6px 0}
+table.mr th,table.mr td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.mr th:first-child,table.mr td:first-child{text-align:left}
+table.mr td.hi{color:var(--red);font-weight:700}
+.mr-bar{display:inline-block;height:8px;border-radius:4px;background:var(--red);vertical-align:middle;margin-left:6px}
+.mr-game{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.mr-game h3{margin:0 0 4px;font-size:17px}
+.mr-com{background:var(--bg);border-radius:12px;padding:10px 14px;margin:8px 0}
+.felt .mr-com{color:var(--ink)}.felt .mr-com .note{color:var(--mute)}
+.mr-com ul{margin:6px 0;padding-left:1.3em}.mr-com li{margin:3px 0}
+.mr-bad{display:grid;gap:8px;margin-top:8px}
+.mr-b{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.mr-b .tags{display:flex;flex-wrap:wrap;gap:4px 8px;color:var(--mute);font-size:12px}
+.mr-b .tags span{background:var(--bg);border-radius:6px;padding:1px 6px}
+.mr-b .hand{font-family:ui-monospace,monospace;font-size:15px;letter-spacing:.02em;margin:3px 0}
+.mr-b .vs{display:flex;flex-wrap:wrap;gap:4px 14px}
+.mr-b .vs b.you{color:var(--red)}
+.mr-b a{font-size:13px}
+.mr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:4px 24px}
 </style>
 </head>
 <body>
@@ -186,7 +211,22 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 </section>
 
 <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2">
-  <div class="felt">
+  <div class="myrev" id="myrev">
+    <h2>自分の検討記録（Miai）</h2>
+    <p class="note">Miaiで検討した自分の牌譜の結果をためて、悪手率と、どんな場面で悪手が出ているかを見ます。Miaiの結果のURLをClaudeに渡すと、ここに追加されます。</p>
+    <div id="myrevOut"><p class="note">読み込み中…</p></div>
+    <details class="manual" style="margin-top:10px"><summary>自分でこのブラウザに追加する</summary>
+      <ol class="steps">
+        <li>Miaiの結果ページのURL（https://riichi.miai.moe/r/〜）を下の欄に貼り、「データのページを開く」を押す</li>
+        <li>開いたページの文字をすべて選んでコピーし（Ctrl+A → Ctrl+C）、下の大きな欄に貼る</li>
+        <li>「追加する」を押す（このブラウザだけに保存されます）</li>
+      </ol>
+      <div class="row"><input type="text" id="mrUrl" placeholder="https://riichi.miai.moe/r/…" style="flex:1 1 260px"><button class="btn" id="mrOpen">データのページを開く</button></div>
+      <textarea id="mrJson" placeholder="ここに貼り付け" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn go" id="mrAdd">追加する</button><span class="note" id="mrSt"></span></div>
+    </details>
+  </div>
+  <div class="felt" style="margin-top:22px">
     <h2>自分の牌譜を貼る</h2>
     <textarea id="mine" placeholder="雀魂の牌譜URL（https://game.mahjongsoul.com/?paipu=…）、天鳳形式のJSON、または MJAI 形式（1行1イベント）"></textarea>
     <div class="row" style="margin-top:10px">
@@ -219,6 +259,31 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
     <h2>Mortal との乖離を調べる</h2>
+    <div class="combo" id="featbox">
+      <h3>Miai B の打ち方の特徴（Claude のまとめ）</h3>
+      <p class="note">Miai B の60対局を1手ずつ見直し、同じ場面で Mortal-S42 が勧めた手と比べました。巡目は自分の打牌の回数（1巡目＝最初の打牌）、「現物」はリーチ者に通る牌（リーチ者の河と、リーチ後に誰かが切った牌）です。</p>
+      <div class="mr-com">
+        <b>他家リーチを受けたとき</b>
+        <ul>
+          <li><b>2向聴以上なら、ほぼ降りる。</b>現物以外を切って押すのは2割弱（18%）だけで、残りは現物を切るか、手を崩しています。13巡目以降は14%まで下がります。</li>
+          <li><b>1向聴は、9巡目までなら約4割が押し、終盤は4分の1。</b>現物以外を押すのは1〜9巡目で約4割、10〜12巡目で33%、13巡目以降で26%です。</li>
+          <li><b>聴牌なら6割は押す。</b>聴牌でも約3割は現物を切って聴牌を保ち、1割は聴牌を崩しています。</li>
+          <li><b>Mortal との差は小さい。</b>押し引きの割合はどの場面も Mortal-S42 とほぼ同じです。違いは、13巡目以降の1向聴・2向聴で Miai B のほうが少しだけ押すことくらいです（26%対22%、14%対11%）。</li>
+        </ul>
+        <b>リーチするか、ダマにするか</b>
+        <ul>
+          <li><b>序盤はダマが多め、中盤以降はリーチが多め。</b>リーチできる聴牌で実際にリーチしたのは、1〜6巡目で62%（Mortal は74%）、10〜12巡目で51%（Mortal は42%）、13巡目以降で22%（Mortal は16%）でした。</li>
+          <li><b>追っかけリーチは Mortal と同じくらい。</b>他家リーチがあるときにリーチしたのは34%（Mortal は33%）です。</li>
+        </ul>
+        <b>鳴き</b>
+        <ul>
+          <li><b>役牌は、手が遠くてもまずポン。</b>2向聴以上でも約8割（78%）ポンしています。Mortal と同じ傾向です。</li>
+          <li><b>面前の遠い手からの仕掛けが Mortal より多い。</b>面前で2向聴以上のとき、役牌以外も含めて鳴いたのは11%（Mortal は7%）です。序盤（1〜6巡目）の鳴き率も22%と、Mortal の19%より高めです。</li>
+        </ul>
+        <p class="note" style="margin:4px 0 0">60対局分なので、場面によっては数が少なく（序盤の他家リーチは26〜71回、序盤のリーチ判断は34回）、数ポイントの差は偶然の範囲です。押し引きの判定は「向聴数が下がるか」「現物か」だけで見ていて、筋や壁などの安全度は考えていません。</p>
+      </div>
+      <div id="featTables"></div>
+    </div>
     <div class="combo" id="s42box">
       <h3>自動検討：Mortal-S42 との乖離</h3>
       <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B と zero-test2 の対局を1手ずつ検討させた結果です。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も卓ごとに並べます（zero-test2 の卓には、通信が切れてツモ切りになったボットの判断も含まれるため、相手の一致率が低めに出ます）。</p>
@@ -248,6 +313,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
 </div>
 
+<script src="js/miai-review.js"></script>
 <script>
 {
 /* ===== 共通 ===== */
@@ -671,6 +737,74 @@ $('#kitList').addEventListener('input',e=>{const inp=e.target.closest('[data-url
 $('#kitCopyAll').addEventListener('click',async()=>{const u=kitUrls();const lines=kitItems.filter(it=>u[it.g.id]).map(it=>`${it.bot}\t座席${it.seat}\t${it.g.id}\t${u[it.g.id]}`);
   if(!lines.length){$('#kitSt').textContent='まだ結果URLが入力されていません。';return}
   if(await copyText(lines.join('\n')))$('#kitSt').textContent=`${lines.length}件の結果URLをコピーしました。Claude とのチャットに貼ってください。`});
+
+/* ===== 自分の検討記録（Miai） ===== */
+const MR_REF=[['安定九段以上の平均',6.8],['鳳凰卓の平均',8.0],['特上卓の平均',11.4]];
+const MODEJ={first:'トップ狙い（Miai A）',balanced:'バランス（Miai B）',last:'ラス回避（Miai C）',fourth:'ラス回避（Miai C）'};
+const PHASE=j=>j<=6?'序盤（1〜6巡）':j<=12?'中盤（7〜12巡）':'終盤（13巡〜）';
+const SHB=x=>x.own?'自分リーチ後':x.sh<=0?'聴牌':x.sh===1?'1向聴':'2向聴以上';
+/* data/my-reviews.json の詰めた行を、1手ずつの記録に戻す */
+function mrExpand(r){if(r.items)return r;const lab={};(r.labels||[]).forEach(s=>{const k=s.indexOf('|');lab[+s.slice(0,k)]=s.slice(k+1)});
+  r.items=r.rows.map(a=>({at:a[0],ky:a[1],label:lab[a[1]]||'',j:a[2],kind:a[3],sh:a[4],opp:!!a[5],own:!!a[6],oya:!!a[7],m:!!a[8],b:!!a[9],
+    real:a[10],pr:a[11],cand:a[12],hand:a[13],melds:a[14],dora:a[15],score:a[16]}));return r}
+function mrLocal(){return store.get('myrev',[])}
+let mrFile=[];
+async function mrLoad(){try{const r=await fetch('data/my-reviews.json',{cache:'no-cache'});if(r.ok)mrFile=(await r.json()).reviews||[]}catch(e){}mrRender()}
+function mrAgg(items,f){const L=items.filter(f);return {n:L.length,m:L.filter(x=>x.m).length,b:L.filter(x=>x.b).length}}
+const mpct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"—";
+function mrTable(title,items,keyf,keys){const rows=keys.map(k=>[k,mrAgg(items,x=>keyf(x)===k)]).filter(([,a])=>a.n);
+  const tot=mrAgg(items,()=>true);const base=tot.n?tot.b/tot.n:0;
+  return `<table class="mr"><thead><tr><th>${esc(title)}</th><th>判断</th><th>一致</th><th>悪手</th><th>悪手率</th></tr></thead><tbody>${rows.map(([k,a])=>{const r=a.n?a.b/a.n:0;return `<tr><td>${esc(k)}</td><td>${a.n}</td><td>${mpct(a.m,a.n)}</td><td>${a.b}</td><td class="${a.n>=5&&r>base*1.5&&a.b>=2?'hi':''}">${mpct(a.b,a.n)}<span class="mr-bar" style="width:${Math.round(Math.min(r,0.5)*120)}px"></span></td></tr>`}).join('')}</tbody></table>`}
+function mrBadCard(r,x){const url=(r.url||('https://riichi.miai.moe/r/'+r.id))+'?at='+x.at;
+  const tags=[x.label,`${x.j}巡目`,x.kind==='打牌'?'打牌':x.kind+'の判断',x.own?'自分リーチ後':(x.sh<=0?'聴牌':x.sh+'向聴'),x.oya?'親':'子',x.opp?'他家リーチあり':'',x.melds?`副露${x.melds}`:'',x.dora?`ドラ表示 ${x.dora}`:''].filter(Boolean);
+  return `<div class="mr-b"><div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+  ${x.hand?`<div class="hand">${esc(x.hand)}</div>`:''}
+  <div class="vs"><span>あなた：<b class="you">${esc(x.real||'')}</b>（Miai ${(100*(x.pr||0)).toFixed(1)}%）</span><span>Miai：${(x.cand||[]).map(c=>`${esc(c[0])} ${(100*c[1]).toFixed(1)}%`).join('　')}</span></div>
+  <a href="${esc(url)}" target="_blank" rel="noopener">Miaiでこの場面を見る</a></div>`}
+function mrRender(){const box=$('#myrevOut');const all=[...mrFile.map(r=>({...mrExpand(r),src:'file'})),...mrLocal().map(r=>({...mrExpand(r),src:'local'}))];
+  if(!all.length){box.innerHTML='<p class="note">まだ記録がありません。</p>';return}
+  const items=all.flatMap(r=>r.items);const tot=mrAgg(items,()=>true);
+  const ref=MR_REF.map(([k,v])=>`${k} ${v}%`).join('・');
+  let h=`<div class="mr-kpi"><div><small>対局</small><b>${all.length}</b></div><div><small>判断</small><b>${tot.n}</b></div><div><small>Miaiと一致</small><b>${mpct(tot.m,tot.n)}</b></div><div><small>悪手率</small><b style="color:var(--red)">${mpct(tot.b,tot.n)}</b></div></div>
+  <p class="mr-ref">悪手＝Miaiが1%未満の確率でしか選ばない手。参考（Miaiの公開分析）：${ref}。対局数が少ないうちは数字が大きくぶれます。</p>
+  <div class="mr-grid">${mrTable('種類',items,x=>x.kind,['打牌','リーチ','鳴き','カン','和了'])}${mrTable('巡目',items,x=>PHASE(x.j),['序盤（1〜6巡）','中盤（7〜12巡）','終盤（13巡〜）'])}${mrTable('自分の手',items,SHB,['聴牌','1向聴','2向聴以上','自分リーチ後'])}${mrTable('他家リーチ',items,x=>x.opp?'あり':'なし',['なし','あり'])}${mrTable('親・子',items,x=>x.oya?'親':'子',['親','子'])}</div>
+  <p class="note">赤字は、全体より悪手率がはっきり高い場面です（5回以上の判断で、悪手が2回以上かつ全体の1.5倍以上）。「リーチ」はリーチできた場面、「鳴き」はチー・ポンができた場面の判断です。</p>`;
+  all.slice().reverse().forEach(r=>{const me=r.names?r.names[r.seat]:'';const t=mrAgg(r.items,()=>true);const bad=r.items.filter(x=>x.b);const c=r.comment;
+    h+=`<div class="mr-game"><h3>${esc(r.added||'')} ${esc(r.rule||'')} ${r.place?esc(r.place+'位'):''}${r.final?`（${r.final[r.seat].toLocaleString()}点）`:''}</h3>
+    <div class="note">${esc(me)} ／ 検討モード：${esc(MODEJ[r.mode]||r.mode||'')} ／ 判断 ${t.n}・一致 ${mpct(t.m,t.n)}・悪手 ${t.b}（${mpct(t.b,t.n)}）${r.miai&&r.miai.agreement?` ／ Miai一致率 ${r.miai.agreement.toFixed(1)}%`:''} ／ <a href="${esc(r.url||('https://riichi.miai.moe/r/'+r.id))}" target="_blank" rel="noopener">Miaiの結果</a>${r.src==='local'?` ／ このブラウザに保存 <button class="btn" data-mrdel="${esc(r.id)}" style="min-height:28px;padding:0 8px">消す</button>`:''}</div>
+    ${c?`<div class="mr-com"><b>${esc(c.headline||'')}</b><ul>${(c.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${c.theme&&c.theme.length?`<div><b>次の対局のテーマ</b><ul>${c.theme.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}${c.note?`<p class="note" style="margin:4px 0 0">${esc(c.note)}</p>`:''}${c.by?`<p class="note" style="margin:4px 0 0">まとめ：${esc(c.by)}</p>`:''}</div>`:''}
+    <details${all.length===1?' open':''}><summary>悪手 ${bad.length}件を見る</summary><div class="mr-bad">${bad.map(x=>mrBadCard(r,x)).join('')||'<p class="note">悪手はありません。</p>'}</div></details>
+    <details><summary>Miaiと違った手（悪手以外）${r.items.filter(x=>!x.m&&!x.b).length}件</summary><div class="mr-bad">${r.items.filter(x=>!x.m&&!x.b).map(x=>mrBadCard(r,x)).join('')}</div></details></div>`});
+  box.innerHTML=h;
+  box.querySelectorAll('[data-mrdel]').forEach(b=>b.addEventListener('click',()=>{store.set('myrev',mrLocal().filter(r=>r.id!==b.dataset.mrdel));mrRender()}));
+}
+const mrId=u=>{const m=String(u).match(/\/r\/([0-9a-f]+)/i)||String(u).match(/^([0-9a-f]{12,})$/i);return m?m[1]:null};
+$('#mrOpen').addEventListener('click',()=>{const id=mrId($('#mrUrl').value.trim());if(!id){$('#mrSt').textContent='MiaiのURL（https://riichi.miai.moe/r/〜）を入れてください。';return}window.open('https://riichi.miai.moe/api/reviews/'+id,'_blank','noopener')});
+$('#mrAdd').addEventListener('click',()=>{const st=$('#mrSt');let j;try{j=JSON.parse($('#mrJson').value.trim())}catch(e){st.textContent='読み込めませんでした。データのページの文字をすべてコピーして貼ってください。';return}
+  if(!j||!(j.review||j.events)){st.textContent='Miaiの検討データではないようです。';return}
+  if(j.status&&j.status!=='done'){st.textContent='Miaiの検討がまだ終わっていません。少し待ってからやり直してください。';return}
+  const id=j.id||mrId($('#mrUrl').value.trim())||('x'+Date.now());
+  if(mrFile.some(r=>r.id===id)){st.textContent='この対局はすでに記録にあります。';return}
+  const sm=MiaiReview.summarize(j,id);const rv=j.review||j;
+  const rec={id,names:sm.names,seat:sm.seat,mode:sm.mode,miai:sm.miai,final:sm.final,place:sm.place,items:sm.items,added:new Date().toISOString().slice(0,10),rule:(rv.events&&rv.events[0]&&rv.events[0].rule&&rv.events[0].rule.disp)||'',url:'https://riichi.miai.moe/r/'+id};
+  const L=mrLocal().filter(r=>r.id!==id);L.push(rec);store.set('myrev',L);$('#mrJson').value='';st.textContent=`追加しました（判断 ${sm.total.n}、悪手 ${sm.total.b}）。`;mrRender()});
+mrLoad();
+
+/* ===== ④ 打ち方の特徴（集計表） ===== */
+(async()=>{const box=$('#featTables');let d;try{const r=await fetch('data/style-features.json',{cache:'no-cache'});if(!r.ok)throw 0;d=await r.json()}catch(e){box.innerHTML='<p class="note">集計表を読み込めませんでした。</p>';return}
+  const p=(a,n)=>n?Math.round(100*a/n)+'%':'—';const TB=['1-6','7-9','10-12','13-'],SB=['聴牌','1向聴','2向聴以上'];
+  const sec=bot=>{const t=d.tables[bot];if(!t)return '';
+    const pf=t.push_fold||{};
+    const pfRows=SB.map(sb=>`<tr><td>${sb}</td>${TB.map(tb=>{const c=pf[tb+'|'+sb];return c&&c.n?`<td title="${c.n}回">${p(c.ai[0],c.n)}<small style="color:var(--mute)">／${p(c.mortal[0],c.n)}</small></td>`:'<td>—</td>'}).join('')}</tr>`).join('');
+    const ri=t.riichi||{};const riRow=TB.map(tb=>{const c=ri[tb];return c&&c.n?`<td title="${c.n}回">${p(c.ai,c.n)}<small style="color:var(--mute)">／${p(c.mortal,c.n)}</small></td>`:'<td>—</td>'}).join('');
+    const ca=t.call||{};const callKeys=['役牌ポン|2向聴以上','役牌ポン|1向聴','面前の手|2向聴以上','面前の手|1向聴','副露済みの手|2向聴以上','副露済みの手|1向聴','副露済みの手|聴牌'];
+    const callRows=callKeys.filter(k=>ca[k]&&ca[k].n>=10).map(k=>{const c=ca[k];return `<tr><td>${k.replace('|','・')}</td><td>${c.n}</td><td>${p(c.ai,c.n)}</td><td>${p(c.mortal,c.n)}</td></tr>`}).join('');
+    return `<h4 style="margin:14px 0 4px">${esc(bot)}（${d.games[bot]||0}対局）</h4>
+    <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">他家リーチ中に、現物以外を切って押した割合（AI／Mortal-S42）</caption><thead><tr><th>自分の手</th>${TB.map(x=>`<th>${x}巡目</th>`).join('')}</tr></thead><tbody>${pfRows}</tbody></table>
+    <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">リーチできる聴牌でリーチした割合（AI／Mortal-S42）</caption><thead><tr><th></th>${TB.map(x=>`<th>${x}巡目</th>`).join('')}</tr></thead><tbody><tr><td>リーチ</td>${riRow}</tr></tbody></table>
+    <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">他家の打牌に鳴けるとき、鳴いた割合</caption><thead><tr><th>場面</th><th>回数</th><th>AI</th><th>Mortal-S42</th></tr></thead><tbody>${callRows}</tbody></table>`};
+  box.innerHTML=`<details><summary>集計表を見る（Miai B・zero-test2）</summary>${sec('Miai B')}${sec('zero-test2')}<p class="note">表のマスにポインターを合わせると、その場面の回数が出ます。集計日：${esc((d.generated||'').slice(0,10))}</p></details>`;
+})();
 
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
