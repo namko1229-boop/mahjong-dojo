@@ -68,6 +68,14 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .trait{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
 .trait h3{margin:0 0 8px;font-size:19px}.trait ul{margin:0;padding-left:1.2em}.trait li{margin:5px 0}
 .bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--felt)}
+.steps{margin:4px 0 14px;padding-left:1.3em}.steps li{margin:3px 0}
+.kit{display:grid;gap:8px;margin-top:16px}
+.kr{display:grid;grid-template-columns:minmax(0,1.6fr) auto auto minmax(0,1.4fr);gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kr .d{font-size:13px;color:var(--mute)}.kr b.seat{font-size:20px;color:var(--red)}
+.kr input{width:100%;font:inherit;font-size:14px;padding:8px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.kr input.ok{border-color:var(--felt)}
+.kr .btn{min-height:40px;padding:0 12px;font-size:14px;background:var(--felt);color:var(--ivory)}
+@media(max-width:760px){.kr{grid-template-columns:minmax(0,1fr) auto}.kr input{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -79,6 +87,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
   <button class="tab" role="tab" id="t1" aria-selected="true" aria-controls="p1">① 強いAIの牌譜を追う</button>
   <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">② 自分の牌譜をAIで検討</button>
   <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 打ち筋を比べる</button>
+  <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Mortalと比べる</button>
 </div>
 
 <section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
@@ -126,6 +135,27 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
     <p class="note" id="styleSt">Miai B は直近7日の対局から、zero-test2 は全261局（2026年7月29〜31日）から、新しい順に取ります。</p>
   </div>
   <div id="styleOut"></div>
+</section>
+
+<section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
+  <div class="felt">
+    <h2>Mortal との乖離を調べる（検討キット）</h2>
+    <ol class="steps">
+      <li>下の一覧の「JSONをコピー」を押す</li>
+      <li>普段のブラウザで <a href="https://mjai.ekyu.moe/ja.html" target="_blank" rel="noopener" style="color:var(--ivory)">mjai.ekyu.moe</a> を開き、「カスタム牌譜 (tenhou.net/6 JSON)」を選んで貼り付ける</li>
+      <li>「対象プレイヤー」を一覧に書いてある番号にする。AIは Mortal、ネットワークは「4.1b（バランスタイプ）」、UIは「Classic」</li>
+      <li>ロボット確認をして送信。開いた結果ページのURLを、その行の欄に貼る</li>
+      <li>全部終わったら「結果URLをまとめてコピー」を押し、Claude とのチャットに貼る</li>
+    </ol>
+    <div class="row">
+      <label for="kitN">各AIの対局数</label>
+      <select id="kitN"><option value="5">5局</option><option value="10" selected>10局</option><option value="20">20局</option></select>
+      <button class="btn go" id="kitMake">一覧を作る</button>
+      <button class="btn" id="kitCopyAll">結果URLをまとめてコピー</button>
+    </div>
+    <p class="note" id="kitSt">Miai B は直近の対局、zero-test2 は最後の対局から新しい順に選びます。入力したURLはこのブラウザに保存されます。</p>
+  </div>
+  <div class="kit" id="kitList"></div>
 </section>
 
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
@@ -379,10 +409,40 @@ $('#runStyle').addEventListener('click',async e=>{
     return `<div class="trait"><h3>${esc(B.n)} の特徴</h3>${items.length?`<ul>${items.slice(0,7).map(it=>`<li>${esc(it.t)}</li>`).join('')}</ul>`:'<p class="note">同卓相手と比べて目立った差はありませんでした。</p>'}</div>`}).join('')}</div>`;
 });
 
+/* ===== ④ Mortal 検討キット ===== */
+let kitItems=[];
+const kitUrls=()=>store.get('kitUrls',{});
+$('#kitMake').addEventListener('click',async e=>{
+  const btn=e.currentTarget,n=+$('#kitN').value,st=$('#kitSt'),box=$('#kitList');btn.disabled=true;box.innerHTML='';kitItems=[];
+  try{
+    for(const B of BOTS){st.textContent=`${B.n} の対局を選んでいます…`;
+      const gs=await gamesFor(B,n*2);let added=0;
+      for(const g of gs){if(added>=n)break;st.textContent=`${B.n}：牌譜を準備中（${added+1}/${n}）…`;
+        const t=await fetchLog(g).catch(()=>null);if(!t)continue;
+        let conv;try{conv=mjaiToTenhou(t,g.p)}catch(err){continue}
+        if(!conv.summary.some(s=>s.label.startsWith('南')))continue; // Mortal は半荘のみ対応
+        conv.json.title=['RiichiLab',`${g.d} ${g.id.slice(0,8)}`];
+        kitItems.push({bot:B.n,g,seat:g.p.indexOf(B.n),json:JSON.stringify(conv.json)});added++}}
+  }catch(err){st.innerHTML=netErrMsg('牌譜');btn.disabled=false;return}
+  btn.disabled=false;
+  const saved=kitUrls();
+  st.textContent=`${kitItems.length}局を用意しました。上から順に検討してください。`;
+  box.innerHTML=kitItems.map((it,i)=>`<div class="kr"><div><b>${esc(it.bot)}</b> <span class="d">${esc(it.g.d)} · ${esc(it.g.id.slice(0,8))}</span><div class="d">${it.g.p.map((p,s)=>s===it.seat?`<b>${esc(p)}</b>`:esc(p)).join(' / ')}</div></div>
+    <div class="d" style="text-align:center">対象プレイヤー<br><b class="seat">${it.seat}</b></div>
+    <button class="btn" data-copy="${i}">JSONをコピー</button>
+    <input data-url="${i}" placeholder="結果ページのURLを貼る" value="${esc(saved[it.g.id]||'')}" class="${saved[it.g.id]?'ok':''}"></div>`).join('');
+});
+$('#kitList').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const it=kitItems[+b.dataset.copy];
+  try{await navigator.clipboard.writeText(it.json);b.textContent='コピーしました';setTimeout(()=>b.textContent='JSONをコピー',2000)}catch(err){b.textContent='コピー失敗'}});
+$('#kitList').addEventListener('input',e=>{const inp=e.target.closest('[data-url]');if(!inp)return;const it=kitItems[+inp.dataset.url];const u=kitUrls();const v=inp.value.trim();if(v)u[it.g.id]=v;else delete u[it.g.id];store.set('kitUrls',u);inp.classList.toggle('ok',!!v)});
+$('#kitCopyAll').addEventListener('click',async()=>{const u=kitUrls();const lines=kitItems.filter(it=>u[it.g.id]).map(it=>`${it.bot}\t座席${it.seat}\t${it.g.id}\t${u[it.g.id]}`);
+  if(!lines.length){$('#kitSt').textContent='まだ結果URLが入力されていません。';return}
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('#kitSt').textContent=`${lines.length}件の結果URLをコピーしました。Claude とのチャットに貼ってください。`}catch(err){$('#kitSt').textContent='コピーできませんでした。'}});
+
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
 const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)})};
-const HASH={t1:'ai',t2:'mine',t3:'style'};
+const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal'};
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+HASH[t.id])}));
 const fromHash=Object.keys(HASH).find(k=>'#'+HASH[k]===location.hash);if(fromHash)show(fromHash);
 }
