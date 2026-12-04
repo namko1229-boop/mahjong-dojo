@@ -172,10 +172,10 @@ def review_seat(engine, events: list[dict], seat: int, with_top: bool = False) -
     return out
 
 
-def games_miai(n: int) -> list[dict]:
+def games_miai(n: int, days: int = 10) -> list[dict]:
     found = []
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-    for back in range(0, 10):
+    for back in range(0, days):
         d = (today - dt.timedelta(days=back)).isoformat()
         raw = fetch(NAMES_URL.format(date=d))
         if not raw:
@@ -214,6 +214,9 @@ def main():
     ap.add_argument('--s42', required=True, help='Mortal-S42 を展開したフォルダ')
     ap.add_argument('--games', type=int, default=40, help='各AIの対局数')
     ap.add_argument('--out', default='data/mortal-s42.json')
+    ap.add_argument('--bots', default='Miai B,zero-test2', help='検討するAI（カンマ区切り）')
+    ap.add_argument('--seat-only', action='store_true', help='AIの席だけを検討する（相手の席は省く）')
+    ap.add_argument('--days', type=int, default=10, help='Miai B の対局を探す日数')
     args = ap.parse_args()
 
     s42 = Path(args.s42).resolve()
@@ -228,7 +231,10 @@ def main():
     result = {'model': 'Mortal-S42 (S42.8k)', 'model_sha256': identity.get('sha256'),
               'tau': TAU, 'generated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
               'games': [], 'decisions': []}
-    for bot, src in (('Miai B', games_miai), ('zero-test2', games_zero)):
+    wanted = [b.strip() for b in args.bots.split(',') if b.strip()]
+    for bot, src in (('Miai B', lambda n: games_miai(n, args.days)), ('zero-test2', games_zero)):
+        if bot not in wanted:
+            continue
         cands = src(args.games)
         done = 0
         for g in cands:
@@ -242,7 +248,7 @@ def main():
             try:
                 decs = []
                 bot_seat = g['p'].index(bot)
-                for seat in range(4):
+                for seat in ([bot_seat] if args.seat_only else range(4)):
                     for d in review_seat(engine, events, seat, with_top=(seat == bot_seat)):
                         d['g'] = gi
                         decs.append(d)
