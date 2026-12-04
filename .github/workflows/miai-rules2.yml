@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'tools/miai_rules2.py'
-      - '.github/workflows/miai-rules.yml'
+      - '.github/workflows/miai-rules2.yml'
 
 permissions:
   contents: write

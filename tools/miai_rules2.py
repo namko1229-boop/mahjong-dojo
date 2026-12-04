@@ -88,7 +88,7 @@ def main():
         g0 = src['games'][r[C['g']]]
         if g0['bot'] == 'Miai B' and r[C['s']] == g0['seat']:
             rows_by[r[C['g']]][r[C['i']]] = r
-    A = {w: defaultdict(Acc) for w in ('ai', 'opp', 'mortal')}
+    A = {w: defaultdict(Acc) for w in ('ai', 'opp', 'mortal', 'ai_m')}
     used = errors = 0
     for g, game in enumerate(src['games']):
         if game['bot'] != 'Miai B':
@@ -141,15 +141,19 @@ def process(ev, seat_ai, R, C, A):
         def yakuhai(k, s):
             return k >= 31 or k == 27 + 'ESWN'.index(st['bakaze']) or k == 27 + (s - st['oya']) % 4
 
-        def record(probe, key, s, chosen_fn, i_dec, actual):
-            """chosen_fn(tile_index)->bool を、AI・相手・Mortal で数える"""
+        def record(probe, key, s, chosen_fn, i_dec, actual, cand=None):
+            """chosen_fn(tile_index)->bool を、AI・相手・Mortal で数える。
+            cand があるときは、Mortal の推奨がその候補の中にある場面だけを Mortal 側に数える。"""
             A[who(s)][probe].add(key, chosen_fn(actual))
             if s == seat_ai and i_dec in R:
                 b = R[i_dec][C['best']]
                 if b <= 36:
                     if b >= 34:
                         b = [4, 13, 22][b - 34]
-                    A['mortal'][probe].add(key, chosen_fn(b))
+                    if cand is None or b in cand:
+                        A['mortal'][probe].add(key, chosen_fn(b))
+                        if cand is not None:
+                            A['ai_m'][probe].add(key, chosen_fn(actual))
 
         if t == 'dora':
             st['dora'].append(dora_of(e['dora_marker']))
@@ -210,14 +214,14 @@ def process(ev, seat_ai, R, C, A):
                         live = [j for j in grp if visible(j, s) == 0]
                         seen = [j for j in grp if visible(j, s) >= 1]
                         if live and seen and k in grp:
-                            record('honor_live', cat, s, lambda x, live=live: x in live, idec, k)
+                            record('honor_live', cat, s, lambda x, live=live: x in live, idec, k, set(grp))
                 # P5: ドラ表示牌の隣（ドラそば）の孤立数牌と、それ以外の孤立数牌が両方あるとき
                 iso_n = [j for j in range(27) if isolated(c, j) and j not in st['dora']]
                 near = [j for j in iso_n if any(d < 27 and d // 9 == j // 9 and 0 < abs(d % 9 - j % 9) <= 2 for d in st['dora'])]
                 far = [j for j in iso_n if j not in near and is_term(j) == False]
                 near = [j for j in near if not is_term(j)]
                 if near and far and k in near + far and T <= 12:
-                    record('dora_soba', tb(T), s, lambda x, near=near: x in near, idec, k)
+                    record('dora_soba', tb(T), s, lambda x, near=near: x in near, idec, k, set(near + far))
                 # P8: ペンチャンとカンチャンの両方があり、どちらかを崩すとき
                 types = {}
                 for j in range(27):
@@ -226,9 +230,9 @@ def process(ev, seat_ai, R, C, A):
                         types.setdefault(tt, []).append(j)
                 if 'ペンチャン' in types and 'カンチャン' in types:
                     if k in types['ペンチャン'] + types['カンチャン']:
-                        record('penchan_first', '1向聴以下' if sh0 <= 1 else '2向聴以上', s, lambda x, P=types['ペンチャン']: x in P, idec, k)
+                        record('penchan_first', '1向聴以下' if sh0 <= 1 else '2向聴以上', s, lambda x, P=types['ペンチャン']: x in P, idec, k, set(types['ペンチャン'] + types['カンチャン']))
                 if 'カンチャン' in types and '両面' in types and k in types['カンチャン'] + types['両面']:
-                    record('kanchan_vs_ryanmen', '全体', s, lambda x, K=types['カンチャン']: x in K, idec, k)
+                    record('kanchan_vs_ryanmen', '全体', s, lambda x, K=types['カンチャン']: x in K, idec, k, set(types['カンチャン'] + types['両面']))
                 # P11: 中盤・誰もリーチしていない・面前1向聴で、ほぼ安全な字牌（2枚以上見えている）を抱えているか
                 if 7 <= T <= 12 and not anyreach and st['melds'][s] == 0 and sh0 == 1:
                     safe_h = [j for j in iso_h if visible(j, s) >= 2]
@@ -239,7 +243,7 @@ def process(ev, seat_ai, R, C, A):
                 if T <= 8 and st['melds'][s] == 0 and iso_h:
                     term_t = [j for j in range(27) if is_term(j) and c[j] == 1 and taatsu_type(c, j) in ('ペンチャン', 'カンチャン')]
                     if term_t and k in term_t + iso_h:
-                        record('term_taatsu_vs_honor', tb(T), s, lambda x, TT=term_t: x in TT, idec, k)
+                        record('term_taatsu_vs_honor', tb(T), s, lambda x, TT=term_t: x in TT, idec, k, set(term_t + iso_h))
             # 宣言牌
             if ev[i - 1]['type'] == 'reach' and ev[i - 1].get('actor') == s:
                 cat = '字牌' if k >= 27 else '1・9' if k % 9 in (0, 8) else '2・8' if k % 9 in (1, 7) else '3・7' if k % 9 in (2, 6) else '4〜6'
@@ -248,7 +252,7 @@ def process(ev, seat_ai, R, C, A):
                 c2 = c[:]
                 c2[k] -= 1
                 w = waits(c2, st['melds'][s])
-                river = [ti(x) for x in st['river'][s]] + [k]
+                river = list(st['river'][s]) + [k]
                 if len(w) == 1:
                     y = w[0]
                     hook = y < 27 and any(r < 27 and r // 9 == y // 9 and abs(r % 9 - y % 9) == 3 for r in river)
