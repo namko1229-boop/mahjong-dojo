@@ -114,6 +114,18 @@ footer{margin-top:40px;font-size:13px;color:var(--mute)}
 .cand{display:grid;grid-template-columns:minmax(0,9em) 1fr 4.5em;gap:8px;align-items:center;font-size:14px}
 .cand .b{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.cand .b i{display:block;height:100%;background:var(--felt)}
 .cand.me{font-weight:700;color:var(--red)}
+.duo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:8px}
+@media(max-width:1000px){.duo{grid-template-columns:minmax(0,1fr)}}
+.duo-l .board{max-width:min(100%,calc((100vh - 300px) / 0.62));margin:0}
+.duo-l .dec{margin-top:10px;padding:12px 14px}
+.duo-r .mp{margin-top:0;padding:12px}
+.mp h3{font-size:17px;margin:0 0 2px}.mp .note.small{font-size:12.5px;margin:0 0 6px}
+.mp .ctl{margin:6px 0}.mp .ctl .btn{min-height:38px;padding:0 14px}
+.mp .kys button{min-height:32px;font-size:13px}
+.duo-r .tbl{gap:5px;padding:8px}.duo-r .sr{padding:4px 7px}.duo-r .tiles{margin-top:2px}
+.duo-r .t{width:19px;height:26px;font-size:11px}.duo-r .t i{font-size:7px}.duo-r .t.z{font-size:12px}
+.duo-r .t.big{width:26px;height:35px;font-size:14px}.duo-r .t.big i{font-size:9px}.duo-r .t.big.z{font-size:16px}
+.duo-l .dec .vs{font-size:15px}.duo-l .dec{gap:7px}
 </style>
 </head>
 <body>
@@ -311,8 +323,11 @@ async function openGame(g,bot){
     for(const off of[0,-1,1]){const dt=new Date(base);dt.setDate(dt.getDate()+off);const d=ymdLocal(dt).replace(/-/g,'/');let r;try{r=await fetch(LOG(d,g.id))}catch(e){netErr=true;break}if(r.ok){text=await gunzipText(await r.arrayBuffer());break}}
     if(netErr){view.innerHTML=netErrMsg('牌譜');return}
     if(!text)throw new Error('牌譜ファイルが見つかりませんでした（RiichiLab側にまだ保存されていない可能性があります）');
-    const viewer=renderView(view,{text,names:g.p,title:`${bot} の対局（${g.d}）`});view.scrollIntoView({behavior:'smooth'});
-    renderMortalPanel(view,text,g,bot,viewer);
+    const viewer=renderView(view,{text,names:g.p,title:`${bot} の対局（${g.d}）`});
+    const duo=document.createElement('div');duo.className='duo';const left=document.createElement('div');left.className='duo-l';const right=document.createElement('div');right.className='duo-r';
+    duo.append(left,right);view.appendChild(duo);const bd=view.querySelector('.board');if(bd)left.appendChild(bd);
+    view.scrollIntoView({behavior:'smooth'});
+    renderMortalPanel(right,text,g,bot,viewer,{decTarget:left,ky:view.querySelector('.ky')});
   }catch(err){view.innerHTML=`<p class="err">${esc(err.message)}</p>`}
 }
 
@@ -339,7 +354,7 @@ function boardAt(ev,i,seat){
   }}
   return st;
 }
-async function renderMortalPanel(view,text,g,bot,viewer){
+async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
   const box=document.createElement('div');box.className='mp';view.appendChild(box);
   box.innerHTML='<h3>Mortal-S42 と並べて見る</h3><p class="note">検討結果を読み込んでいます…</p>';
   const S=await loadS42();
@@ -357,12 +372,13 @@ async function renderMortalPanel(view,text,g,bot,viewer){
   const names=g.p,W='東南西北';
   const kLabels=kStarts.map(s=>{const e=ev[s];return W['ESWN'.indexOf(e.bakaze)]+e.kyoku+'局'+(e.honba?` ${e.honba}本場`:'')});
   box.innerHTML=`<h3>Mortal-S42 と並べて見る（${esc(bot)}の判断）</h3>
-  <p class="note">${esc(bot)}が判断した場面を1つずつ進めます。赤い枠は${esc(bot)}が実際に選んだ牌、点線は Mortal-S42 の推奨です。黄色い枠は、鳴き・ロンを判断するきっかけになった他家の捨て牌です。局を移ると、上の天鳳ビューアも同じ局に切り替わります。</p>
+  <p class="note small">赤枠＝実際に切った牌、点線＝Mortal の推奨、黄枠＝鳴き・ロン判断のきっかけの牌。局を移ると左の天鳳ビューアも同じ局になります。キーボードの ← → でも進めます。</p>
   <div class="kys"></div>
-  <div class="ctl"><button class="btn" data-mv="-1">◀ 前の場面</button><button class="btn" data-mv="1">次の場面 ▶</button>
+  <div class="ctl"><button class="btn" data-mv="-1">◀ 前</button><button class="btn" data-mv="1">次 ▶</button>
   <label><input type="checkbox" class="od"> Mortal と違う場面だけ</label><span class="note cnt"></span></div>
-  <div class="mpg"><div class="tbl"></div><div class="dec"></div></div>`;
-  const kys=box.querySelector('.kys'),tbl=box.querySelector('.tbl'),dec=box.querySelector('.dec'),cnt=box.querySelector('.cnt');
+  <div class="tbl"></div>`;
+  const dec=document.createElement('div');dec.className='dec mp';(opt.decTarget||box).appendChild(dec);if(opt.ky)opt.ky.style.display='none';
+  const kys=box.querySelector('.kys'),tbl=box.querySelector('.tbl'),cnt=box.querySelector('.cnt');
   const diffK=new Set(all.filter(d=>d.real!==d.best).map(d=>kOf(d.i)));
   kys.innerHTML=kLabels.map((l,n)=>`<button data-k="${n}" class="${diffK.has(n)?'dv':''}">${esc(l)}</button>`).join('');
   let lastK=-1;
