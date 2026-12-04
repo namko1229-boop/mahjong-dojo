@@ -212,7 +212,21 @@ table.mr td.hi{color:var(--red);font-weight:700}
 </section>
 
 <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2">
-  <div class="myrev" id="myrev">
+  <div class="felt">
+    <h2>自分の牌譜を貼る</h2>
+    <textarea id="mine" placeholder="雀魂の牌譜URL（https://game.mahjongsoul.com/?paipu=…）、天鳳形式のJSON、または MJAI 形式（1行1イベント）"></textarea>
+    <div class="row" style="margin-top:10px">
+      <input type="file" id="minefile" accept=".json,.jsonl,.gz,.txt">
+      <button class="btn go" id="load2">読み込む</button>
+    </div>
+    <p class="note" id="minest">雀魂URLは Miai への受け渡しに使います。天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生できます。</p>
+  </div>
+  <h2 style="margin-top:22px">Miai で検討する</h2>
+  <p class="note">Miai のサイトはページへの埋め込みができないため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。雀魂の玉の間なら、モードは「バランス」がおすすめです。</p>
+  <div class="aicards" id="aicards"></div>
+  <p class="toast" id="toast" aria-live="polite"></p>
+  <div class="view" id="view2"></div>
+  <div class="myrev" id="myrev" style="margin-top:22px">
     <h2>自分の検討記録（Miai）</h2>
     <p class="note">Miaiで検討した自分の牌譜の結果をためて、悪手率と、どんな場面で悪手が出ているかを見ます。Miaiの結果のURLをClaudeに渡すと、ここに追加されます。</p>
     <div id="myrevOut"><p class="note">読み込み中…</p></div>
@@ -227,20 +241,6 @@ table.mr td.hi{color:var(--red);font-weight:700}
       <div class="row" style="margin-top:8px"><button class="btn go" id="mrAdd">追加する</button><span class="note" id="mrSt"></span></div>
     </details>
   </div>
-  <div class="felt" style="margin-top:22px">
-    <h2>自分の牌譜を貼る</h2>
-    <textarea id="mine" placeholder="雀魂の牌譜URL（https://game.mahjongsoul.com/?paipu=…）、天鳳形式のJSON、または MJAI 形式（1行1イベント）"></textarea>
-    <div class="row" style="margin-top:10px">
-      <input type="file" id="minefile" accept=".json,.jsonl,.gz,.txt">
-      <button class="btn go" id="load2">読み込む</button>
-    </div>
-    <p class="note" id="minest">雀魂URLは Miai への受け渡しに使います。天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生できます。</p>
-  </div>
-  <h2 style="margin-top:22px">Miai で検討する</h2>
-  <p class="note">Miai のサイトはページへの埋め込みができないため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。雀魂の玉の間なら、モードは「バランス」がおすすめです。</p>
-  <div class="aicards" id="aicards"></div>
-  <p class="toast" id="toast" aria-live="polite"></p>
-  <div class="view" id="view2"></div>
 </section>
 
 <section class="panel" id="p3" role="tabpanel" aria-labelledby="t3">
@@ -552,7 +552,7 @@ async function renderMortalPanel(view,text,g,bot,viewer,opt={}){
 
 /* ===== ② 自分の牌譜 ===== */
 const AIS=[
-  {n:'Miai',u:'https://riichi.miai.moe/',d:'RiichiLab上位の Miai B などを作る nanomena 氏のAI。天鳳・雀魂リンクと天鳳形式に対応。トップ狙い・バランス・ラス回避の3つのモードがあり、一致率と悪手（Miaiが1%未満しか選ばない手）を表示。検討結果のURLを Claude に渡すと、上の「自分の検討記録」に追加されます。'}];
+  {n:'Miai',u:'https://riichi.miai.moe/',d:'RiichiLab上位の Miai B などを作る nanomena 氏のAI。天鳳・雀魂リンクと天鳳形式に対応。トップ狙い・バランス・ラス回避の3つのモードがあり、一致率と悪手（Miaiが1%未満しか選ばない手）を表示。検討結果のURLを Claude に渡すと、下の「自分の検討記録」に追加されます。'}];
 $('#aicards').innerHTML=AIS.map((a,i)=>`<div class="ai"><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p><a class="btn" data-i="${i}" href="${esc(a.u)}" target="_blank" rel="noopener">牌譜をコピーして開く</a></div>`).join('');
 $('#aicards').addEventListener('click',async e=>{const a=e.target.closest('a[data-i]');if(!a)return;const v=$('#mine').value.trim();
   if(!v){$('#toast').textContent='先に牌譜を貼ってください（コピーせずに開きます）。';return}
