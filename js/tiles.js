@@ -28,16 +28,38 @@
     9: () => [[16, B], [37, R], [58, G]].map(([y, c]) => circ(14, y, 7.2, c) + circ(30, y, 7.2, c) + circ(46, y, 7.2, c)).join(''),
   };
   const SOU = {
-    1: () => `<ellipse cx="30" cy="38" rx="15" ry="21" fill="${G}"/><ellipse cx="30" cy="38" rx="10" ry="15" fill="#fff"/>` +
-      `<circle cx="30" cy="29" r="5.5" fill="${R}"/><path d="M21 46 Q30 63 39 46" stroke="${R}" stroke-width="3.6" fill="none" stroke-linecap="round"/>` +
-      `<path d="M30 17 L30 7 M23 19 L18 10 M37 19 L42 10" stroke="${G}" stroke-width="3" stroke-linecap="round"/>`,
+    1: () => /* 竹にとまる鳥（孔雀）の図柄 */
+      `<g stroke-linecap="round" stroke-linejoin="round" transform="translate(3 6) scale(.88)">` +
+      /* 尾羽 */
+      `<path d="M27 46 C14 50 8 62 10 72" stroke="${G}" stroke-width="4" fill="none"/>` +
+      `<path d="M27 46 C20 54 18 64 21 73" stroke="${B}" stroke-width="3.6" fill="none"/>` +
+      `<path d="M28 47 C27 56 29 65 33 73" stroke="${G}" stroke-width="3.6" fill="none"/>` +
+      `<circle cx="10.5" cy="70" r="3.2" fill="${R}"/><circle cx="21" cy="71.5" r="3" fill="${R}"/><circle cx="33" cy="71.5" r="3" fill="${R}"/>` +
+      /* 胴 */
+      `<path d="M24 46 C18 36 24 24 34 22 C42 21 46 28 44 36 C42 44 34 50 24 46 Z" fill="${G}" stroke="${DARK[G]}" stroke-width="1.2"/>` +
+      /* 翼 */
+      `<path d="M27 40 C29 31 36 28 41 31 C38 37 33 41 27 40 Z" fill="${B}"/>` +
+      `<path d="M29 37 C32 33 35 32 38 33" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/>` +
+      /* 首と頭 */
+      `<path d="M38 24 C38 16 41 11 45 10" stroke="${G}" stroke-width="5" fill="none"/>` +
+      `<circle cx="46" cy="10" r="5" fill="${R}"/><circle cx="47.3" cy="9" r="1.3" fill="#fff"/><circle cx="47.5" cy="9" r=".6" fill="${K}"/>` +
+      `<path d="M50.5 10.5 L56 12 L50.5 13" fill="#c9962b"/>` +
+      /* 冠羽 */
+      `<path d="M44 5.5 L42 1.5 M46 5 L46.5 1 M48 5.5 L50.5 2" stroke="${R}" stroke-width="1.6"/>` +
+      /* 脚 */
+      `<path d="M33 48 L31 56 M38 46 L39 55" stroke="#c9962b" stroke-width="2"/>` +
+      `</g>`,
     2: () => stick(30, 21, 27, G, 12) + stick(30, 54, 27, B, 12),
     3: () => stick(30, 21, 27, G, 11) + stick(17, 54, 27, B, 11) + stick(43, 54, 27, B, 11),
     4: () => stick(17, 21, 27, G, 11) + stick(43, 21, 27, B, 11) + stick(17, 54, 27, B, 11) + stick(43, 54, 27, G, 11),
     5: (red) => [[15, 20], [45, 20], [15, 55], [45, 55]].map(([x, y], i) => stick(x, y, 25, red ? R : (i === 0 || i === 3 ? G : B), 10)).join('') + stick(30, 37.5, 25, R, 10),
     6: () => [13, 30, 47].map(x => stick(x, 21, 27, G, 10) + stick(x, 54, 27, B, 10)).join(''),
     7: () => stick(30, 14, 18, R, 9) + [13, 30, 47].map(x => stick(x, 37, 18, G, 9) + stick(x, 60, 18, B, 9)).join(''),
-    8: () => [10.5, 23.5, 36.5, 49.5].map((x, i) => stick(x, 21, 27, G, 9) + stick(x, 54, 27, B, 9)).join(''),
+    8: () => { /* 上が「Ｍ」、下が「Ｗ」の形 */
+      const s = (x, y, ang, c) => `<g transform="rotate(${ang} ${x} ${y})">${stick(x, y, 26, c, 7)}</g>`;
+      return s(11, 21, 15, G) + s(22.5, 21, -15, G) + s(37.5, 21, 15, G) + s(49, 21, -15, G) +
+        s(11, 54, -15, B) + s(22.5, 54, 15, B) + s(37.5, 54, -15, B) + s(49, 54, 15, B);
+    },
     9: () => [14, 37, 60].map((y, r) => stick(13, y, 19, G, 9.5) + stick(30, y, 19, R, 9.5) + stick(47, y, 19, B, 9.5)).join(''),
   };
   const MAN = ['一', '二', '三', '四', '伍', '六', '七', '八', '九'];
