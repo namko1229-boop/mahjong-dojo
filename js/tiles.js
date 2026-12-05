@@ -28,37 +28,26 @@
     9: () => [[16, B], [37, R], [58, G]].map(([y, c]) => circ(14, y, 7.2, c) + circ(30, y, 7.2, c) + circ(46, y, 7.2, c)).join(''),
   };
   const SOU = {
-    1: () => /* 竹にとまる鳥（孔雀）の図柄 */
-      `<g stroke-linecap="round" stroke-linejoin="round" transform="translate(3 6) scale(.88)">` +
-      /* 尾羽 */
-      `<path d="M27 46 C14 50 8 62 10 72" stroke="${G}" stroke-width="4" fill="none"/>` +
-      `<path d="M27 46 C20 54 18 64 21 73" stroke="${B}" stroke-width="3.6" fill="none"/>` +
-      `<path d="M28 47 C27 56 29 65 33 73" stroke="${G}" stroke-width="3.6" fill="none"/>` +
-      `<circle cx="10.5" cy="70" r="3.2" fill="${R}"/><circle cx="21" cy="71.5" r="3" fill="${R}"/><circle cx="33" cy="71.5" r="3" fill="${R}"/>` +
-      /* 胴 */
-      `<path d="M24 46 C18 36 24 24 34 22 C42 21 46 28 44 36 C42 44 34 50 24 46 Z" fill="${G}" stroke="${DARK[G]}" stroke-width="1.2"/>` +
-      /* 翼 */
-      `<path d="M27 40 C29 31 36 28 41 31 C38 37 33 41 27 40 Z" fill="${B}"/>` +
-      `<path d="M29 37 C32 33 35 32 38 33" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/>` +
-      /* 首と頭 */
-      `<path d="M38 24 C38 16 41 11 45 10" stroke="${G}" stroke-width="5" fill="none"/>` +
-      `<circle cx="46" cy="10" r="5" fill="${R}"/><circle cx="47.3" cy="9" r="1.3" fill="#fff"/><circle cx="47.5" cy="9" r=".6" fill="${K}"/>` +
-      `<path d="M50.5 10.5 L56 12 L50.5 13" fill="#c9962b"/>` +
-      /* 冠羽 */
-      `<path d="M44 5.5 L42 1.5 M46 5 L46.5 1 M48 5.5 L50.5 2" stroke="${R}" stroke-width="1.6"/>` +
-      /* 脚 */
-      `<path d="M33 48 L31 56 M38 46 L39 55" stroke="#c9962b" stroke-width="2"/>` +
-      `</g>`,
+    1: () => /* 孔雀：扇の尾羽・白い首・斑点の胴・赤い脚 */
+      `<path d="M30,43 L5.7,38.4 L9.3,36.3 L6.8,32.3 L10.6,31.1 L8.8,26.6 L12.6,26.4 L11.5,21.4 L15.3,22.3 L14.8,17.1 L18.5,18.9 L18.8,13.7 L22.1,16.4 L23.1,11.3 L26.0,14.8 L27.7,10.2 L30.0,14.3 L32.3,10.2 L34.0,14.8 L36.9,11.3 L37.9,16.4 L41.2,13.7 L41.5,18.9 L45.2,17.1 L44.7,22.3 L48.5,21.4 L47.4,26.4 L51.2,26.6 L49.4,31.1 L53.2,32.3 L50.7,36.3 L54.3,38.4 Z" fill="${G}"/>` +
+      `<path d="M25.3 36.2 A2.3 2.3 0 1 0 25.3 39.2" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M29.2 32.1 A2.3 2.3 0 1 0 29.2 35.1" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M34.2 32.1 A2.3 2.3 0 1 0 34.2 35.1" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M38.1 36.2 A2.3 2.3 0 1 0 38.1 39.2" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M20.7 32.0 A2.3 2.3 0 1 0 20.7 35.0" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M24.3 26.7 A2.3 2.3 0 1 0 24.3 29.7" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M29.1 23.9 A2.3 2.3 0 1 0 29.1 26.9" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M34.3 23.9 A2.3 2.3 0 1 0 34.3 26.9" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M39.1 26.7 A2.3 2.3 0 1 0 39.1 29.7" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M42.7 32.0 A2.3 2.3 0 1 0 42.7 35.0" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M16.0 27.7 A2.3 2.3 0 1 0 16.0 30.7" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M20.1 21.2 A2.3 2.3 0 1 0 20.1 24.2" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M25.6 17.0 A2.3 2.3 0 1 0 25.6 20.0" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M31.7 15.5 A2.3 2.3 0 1 0 31.7 18.5" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M37.8 17.0 A2.3 2.3 0 1 0 37.8 20.0" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M43.3 21.2 A2.3 2.3 0 1 0 43.3 24.2" stroke="#fff" stroke-width="1.3" fill="none"/><path d="M47.4 27.7 A2.3 2.3 0 1 0 47.4 30.7" stroke="#fff" stroke-width="1.3" fill="none"/>` +
+      `<ellipse cx="29" cy="54" rx="16" ry="9.5" fill="${K}"/>` +
+      `<circle cx="19" cy="48" r="1.5" fill="#fff"/><circle cx="24" cy="48" r="1.5" fill="#fff"/><circle cx="29" cy="48" r="1.5" fill="#fff"/><circle cx="34" cy="48" r="1.5" fill="#fff"/><circle cx="39" cy="48" r="1.5" fill="#fff"/><circle cx="16.5" cy="52.5" r="1.5" fill="#fff"/><circle cx="21.5" cy="52.5" r="1.5" fill="#fff"/><circle cx="26.5" cy="52.5" r="1.5" fill="#fff"/><circle cx="31.5" cy="52.5" r="1.5" fill="#fff"/><circle cx="36.5" cy="52.5" r="1.5" fill="#fff"/><circle cx="41.5" cy="52.5" r="1.5" fill="#fff"/><circle cx="19" cy="57" r="1.5" fill="#fff"/><circle cx="24" cy="57" r="1.5" fill="#fff"/><circle cx="29" cy="57" r="1.5" fill="#fff"/><circle cx="34" cy="57" r="1.5" fill="#fff"/><circle cx="39" cy="57" r="1.5" fill="#fff"/><circle cx="23" cy="61" r="1.5" fill="#fff"/><circle cx="28" cy="61" r="1.5" fill="#fff"/><circle cx="33" cy="61" r="1.5" fill="#fff"/>` +
+      `<path d="M23 46 C31 40 42 46 33 56" stroke="${K}" stroke-width="6.4" fill="none" stroke-linecap="round"/>` +
+      `<path d="M23 46 C31 40 42 46 33 56" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+      `<circle cx="22.5" cy="46" r="3.4" fill="#fff" stroke="${K}" stroke-width="1"/><circle cx="21.6" cy="45.3" r=".8" fill="${K}"/>` +
+      `<path d="M19.6 44.6 L13.5 42 L19.6 47.2 Z" fill="${R}"/>` +
+      `<path d="M25 63 L23 71.5 M23 71.5 L19.5 72.5 M23 71.5 L25.5 73 M34 63 L36 71.5 M36 71.5 L32.5 72.5 M36 71.5 L39 72.8" stroke="${R}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
     2: () => stick(30, 21, 27, G, 12) + stick(30, 54, 27, B, 12),
     3: () => stick(30, 21, 27, G, 11) + stick(17, 54, 27, B, 11) + stick(43, 54, 27, B, 11),
     4: () => stick(17, 21, 27, G, 11) + stick(43, 21, 27, B, 11) + stick(17, 54, 27, B, 11) + stick(43, 54, 27, G, 11),
     5: (red) => [[15, 20], [45, 20], [15, 55], [45, 55]].map(([x, y], i) => stick(x, y, 25, red ? R : (i === 0 || i === 3 ? G : B), 10)).join('') + stick(30, 37.5, 25, R, 10),
     6: () => [13, 30, 47].map(x => stick(x, 21, 27, G, 10) + stick(x, 54, 27, B, 10)).join(''),
     7: () => stick(30, 14, 18, R, 9) + [13, 30, 47].map(x => stick(x, 37, 18, G, 9) + stick(x, 60, 18, B, 9)).join(''),
-    8: () => { /* 上が「Ｍ」、下が「Ｗ」の形 */
-      const s = (x, y, ang, c) => `<g transform="rotate(${ang} ${x} ${y})">${stick(x, y, 26, c, 7)}</g>`;
-      return s(11, 21, 15, G) + s(22.5, 21, -15, G) + s(37.5, 21, 15, G) + s(49, 21, -15, G) +
-        s(11, 54, -15, B) + s(22.5, 54, 15, B) + s(37.5, 54, -15, B) + s(49, 54, 15, B);
+    8: () => { /* 外側は縦、内側は上段が「∧」、下段が「∨」 */
+      const r = (x, y, ang, c) => `<g transform="rotate(${ang} ${x} ${y})">${stick(x, y, 22, c, 7)}</g>`;
+      return stick(10.5, 21, 27, G, 8) + stick(49.5, 21, 27, G, 8) + r(24.5, 22, 30, G) + r(35.5, 22, -30, G) +
+        stick(10.5, 54, 27, B, 8) + stick(49.5, 54, 27, B, 8) + r(24.5, 53, -30, B) + r(35.5, 53, 30, B);
     },
     9: () => [14, 37, 60].map((y, r) => stick(13, y, 19, G, 9.5) + stick(30, y, 19, R, 9.5) + stick(47, y, 19, B, 9.5)).join(''),
   };
