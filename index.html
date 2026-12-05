@@ -187,6 +187,45 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .mr-b .vs b.you{color:var(--red)}
 .mr-b a{font-size:13px}
 .mr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:4px 24px}
+
+/* ⑤ 悪手の復習 */
+.rv-head h2{margin-top:6px}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px}
+.rvb{background:radial-gradient(ellipse at 50% 40%,#2f7d57 0%,#1f5b3e 70%,#184a32 100%);border-radius:18px;padding:12px;color:#f3efe2;box-shadow:inset 0 0 0 6px #4a3726,0 6px 18px rgba(0,0,0,.18);margin-top:10px}
+.rv-table{display:grid;grid-template-columns:1fr minmax(170px,230px) 1fr;grid-template-areas:"t t t" "l c r" "b b b";gap:8px;align-items:center}
+.rv-seat{background:rgba(0,0,0,.14);border-radius:10px;padding:6px 8px;min-height:40px}
+.rv-seat .who{font-size:12px;color:#d9e8dc;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px}
+.rv-seat .who b{color:#fff;font-size:13px}
+.rv-rich{background:#c62f38;color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700}
+.rv-river{display:flex;flex-wrap:wrap;gap:1px;align-items:flex-end}
+.rv-melds{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.rv-meld{display:flex;gap:0;align-items:flex-end}
+.rv-c{grid-area:c;background:#123b28;border-radius:12px;padding:8px;text-align:center;font-size:13px;line-height:1.5}
+.rv-c .big{font-size:17px;font-weight:700;color:#fff}
+.rv-c .dora{display:flex;gap:2px;justify-content:center;align-items:center;margin:3px 0}
+.rv-me{grid-area:b;background:rgba(0,0,0,.18);border-radius:12px;padding:10px}
+.rv-q{font-size:16px;font-weight:700;margin:0 0 8px;color:#fff}
+.rv-hand{display:flex;flex-wrap:wrap;gap:2px;align-items:flex-end}
+.rv-hand button{all:unset;cursor:pointer;border-radius:6px;transition:transform .08s}
+.rv-hand button:hover{transform:translateY(-6px)}
+.rv-hand button:focus-visible{outline:3px solid #f6d36b}
+.rv-hand button.sel{transform:translateY(-10px)}
+.rv-hand button.best svg{filter:drop-shadow(0 0 0 #f6d36b) drop-shadow(0 0 4px #f6d36b)}
+.rv-hand button[disabled]{cursor:default}
+.rv-hand .gap{width:14px}
+.rv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rv-acts .btn{min-height:40px}
+.rv-res{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px}
+.rv-res .verdict{font-size:18px;font-weight:700;margin:0 0 6px}
+.rv-res .verdict.ok{color:#1f7a45}.rv-res .verdict.ng{color:var(--red)}
+.rv-cands{display:grid;gap:6px;margin:6px 0}
+.rv-cand{display:grid;grid-template-columns:120px 1fr 54px;gap:8px;align-items:center;font-size:14px}
+.rv-cand .bar{height:10px;border-radius:5px;background:#e3dccb;overflow:hidden}.rv-cand .bar i{display:block;height:100%;background:#2c7a4b}
+.rv-cand.you .bar i{background:var(--red)}
+.rv-cand .lab{display:flex;gap:4px;align-items:center}
+.rv-tags{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--mute);margin-top:4px}
+.rv-tags span{background:var(--bg);border-radius:6px;padding:1px 6px}
+@media(max-width:760px){.rv-table{grid-template-columns:1fr;grid-template-areas:"c" "t" "l" "r" "b"}}
 </style>
 </head>
 <body>
@@ -199,6 +238,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">② 自分の牌譜をAIで検討</button>
   <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 打ち筋を比べる</button>
   <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Mortalと比べる</button>
+  <button class="tab" role="tab" id="t5" aria-selected="false" aria-controls="p5">⑤ 悪手の復習</button>
 </div>
 
 <section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
@@ -347,10 +387,20 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <div class="kit" id="kitList"></div>
 </section>
 
+<section class="panel" id="p5" role="tabpanel" aria-labelledby="t5">
+  <div class="rv-head">
+    <h2>悪手の復習カード</h2>
+    <p class="note">②の「自分の検討記録（Miai）」にたまった対局から、悪手の場面を何切る問題として出します。当時の盤面を見て自分で選び、Miai の推奨と比べます。間違えた問題は10分後にもう一度、正解した問題は間隔をあけて出ます。</p>
+    <div class="row" style="gap:8px 18px"><label class="chk"><input type="checkbox" id="rvAll"> 悪手以外の「Miaiと違った手」も出す</label><span class="note" id="rvStat" style="margin:0"></span></div>
+  </div>
+  <div id="rvBox"><p class="note">読み込み中…</p></div>
+</section>
+
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
 </div>
 
 <script src="js/miai-review.js"></script>
+<script src="js/tiles.js"></script>
 <script>
 {
 /* ===== 共通 ===== */
@@ -830,9 +880,9 @@ $('#mrAdd').addEventListener('click',async()=>{const st=$('#mrSt');const raw=$('
   for(const id of ids){st.textContent=`読み込み中…（${res.length+1}/${ids.length}）`;res.push(await mrAddOne(id))}
   btn.disabled=false;const ok=res.filter(r=>r.ok).length;
   st.textContent=(ok?`${ok}件を追加し、集計を更新しました。`:'追加できませんでした。')+res.filter(r=>!r.ok).map(r=>` ${r.id.slice(0,8)}…：${r.msg}`).join('');
-  if(ok)$('#mrUrl').value='';mrRender()});
+  if(ok){$('#mrUrl').value='';rvLoaded=false}mrRender()});
 $('#mrUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#mrAdd').click()});
-mrLoad();
+const mrReady=mrLoad();
 
 /* ===== ④ 打ち方の特徴（集計表） ===== */
 (async()=>{const box=$('#featTables');let d;try{const r=await fetch('data/style-features.json',{cache:'no-cache'});if(!r.ok)throw 0;d=await r.json()}catch(e){box.innerHTML='<p class="note">集計表を読み込めませんでした。</p>';return}
@@ -850,10 +900,79 @@ mrLoad();
   box.innerHTML=`<details><summary>集計表を見る（Miai B・zero-test2）</summary>${sec('Miai B')}${sec('zero-test2')}<p class="note">表のマスにポインターを合わせると、その場面の回数が出ます。集計日：${esc((d.generated||'').slice(0,10))}</p></details>`;
 })();
 
+/* ===== ⑤ 悪手の復習カード ===== */
+const RVSORT=p=>{const b=p.replace('r','');const h='ESWNPFC'.indexOf(b);return h>=0?27+h:'mps'.indexOf(b[1])*9+(+b[0])-1+(p.endsWith('r')?-.5:0)};
+const T=(p,o={})=>TileSVG(p,o);
+let rvScenes=[],rvCur=null,rvAns=null,rvLoaded=false;
+const rvSrs=()=>store.get('rvsrs',{});
+const rvKey=o=>o.e.type==='dahai'?'d:'+o.e.pai:'a:'+o.label;
+function rvAgg(sc){const m=new Map();sc.opts.forEach(o=>{const k=rvKey(o);const c=m.get(k)||{k,p:0,o};c.p+=o.p;m.set(k,c)});return [...m.values()].sort((a,b)=>b.p-a.p)}
+async function rvLoad(){
+  const ids=[...new Set([...mrFile.map(r=>r.id),...mrLocal().map(r=>r.id)])];
+  const all=$('#rvAll').checked;const out=[];let fail=0;
+  for(const id of ids){const ck='rvsc2:'+id+(all?':all':'');let sc=null;
+    try{sc=JSON.parse(sessionStorage.getItem(ck)||'null')}catch(e){}
+    if(!sc){try{const r=await fetch('https://riichi.miai.moe/api/reviews/'+id);if(!r.ok)throw 0;const j=await r.json();sc=MiaiReview.scenes(j,id,{all});try{sessionStorage.setItem(ck,JSON.stringify(sc))}catch(e){}}catch(e){fail++;continue}}
+    out.push(...sc)}
+  rvScenes=out;rvLoaded=true;return fail}
+function rvQueue(){const S=rvSrs(),now=Date.now();
+  const due=rvScenes.filter(s=>S[s.key]&&S[s.key].due<=now).sort((a,b)=>S[a.key].due-S[b.key].due);
+  const fresh=rvScenes.filter(s=>!S[s.key]);return [...due,...fresh]}
+function rvSeat(sc,k,name){const r=sc.rivers[k],m=sc.melds[k];
+  return `<div class="rv-seat" style="grid-area:${['b','r','t','l'][k]}"><div class="who"><b>${name}</b><span>${sc.winds[k]}家</span><span>${sc.scores[k].toLocaleString()}点</span>${sc.riichi[k]?'<span class="rv-rich">リーチ</span>':''}</div>
+  <div class="rv-river">${r.map(x=>T(x.p,{w:22,rot:x.r,dim:x.called})).join('')||'<span style="font-size:12px;opacity:.6">（まだ捨て牌なし）</span>'}</div>
+  ${m.length?`<div class="rv-melds">${m.map(x=>`<span class="rv-meld">${x.tiles.map((p,i)=>T(x.t==='ankan'&&(i===0||i===3)?'back':p,{w:22,rot:x.t!=='ankan'&&i===0})).join('')}</span>`).join('')}</div>`:''}</div>`}
+function rvRender(){const box=$('#rvBox');const q=rvQueue();const S=rvSrs();
+  const dueN=rvScenes.filter(s=>S[s.key]&&S[s.key].due<=Date.now()).length,newN=rvScenes.filter(s=>!S[s.key]).length;
+  $('#rvStat').textContent=rvScenes.length?`全${rvScenes.length}問・今出せる問題 ${dueN+newN}（復習 ${dueN}・新しい問題 ${newN}）`:'';
+  if(!rvScenes.length){box.innerHTML='<p class="note">まだ問題がありません。②で Miai の検討結果を追加すると、悪手の場面がここに出ます。</p>';return}
+  if(!rvAns){rvCur=q[0]||null}
+  if(!rvCur){const nx=Math.min(...rvScenes.map(s=>S[s.key]?S[s.key].due:Infinity));box.innerHTML=`<div class="rv-res"><p class="verdict ok">今出せる問題はすべて終わりました。</p><p class="note">次の復習は ${isFinite(nx)?new Date(nx).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—'} ごろです。②で対局を追加すると、新しい問題が増えます。</p></div>`;return}
+  const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];
+  const hand=sc.hand.slice().sort((a,b)=>RVSORT(a)-RVSORT(b));const tiles=sc.tsumo?[...hand,sc.tsumo]:hand;
+  const acts=agg.filter(a=>a.o.e.type!=='dahai').sort((a,b)=>(a.o.e.type==='none')-(b.o.e.type==='none'));
+  const offerName=sc.offer?['自分','下家','対面','上家'][sc.offer.from]:'';
+  const qtext=sc.own?(acts.length?'どうする？（切る牌を押すか、ボタンを選ぶ）':'何を切る？'):`${offerName}が切った牌をどうする？`;
+  const ansK=rvAns&&rvAns.k;const bestK=best.k;
+  box.innerHTML=`<div class="rvb"><div class="rv-table">
+    ${rvSeat(sc,2,'対面')}${rvSeat(sc,3,'上家')}
+    <div class="rv-c"><div class="big">${esc(sc.label)}</div><div>${sc.j}巡目・${sc.wind}家（${sc.oya?'親':'子'}）${sc.kyotaku?`・供託${sc.kyotaku}`:''}</div>
+      <div>ドラ表示牌</div><div class="dora">${sc.dora.map(p=>T(p,{w:26})).join('')}</div>
+      ${sc.offer?`<div>${esc(offerName)}の打牌</div><div class="dora">${T(sc.offer.p,{w:30})}</div>`:''}</div>
+    ${rvSeat(sc,1,'下家')}
+    <div class="rv-me"><p class="rv-q">${esc(qtext)}</p>
+      <div class="rv-hand">${tiles.map((p,i)=>{const k='d:'+p;const isT=sc.tsumo&&i===tiles.length-1;
+        return `${isT?'<span class="gap"></span>':''}<button data-k="${esc(k)}" class="${rvAns&&ansK===k?'sel':''} ${rvAns&&bestK===k?'best':''}" ${rvAns||!sc.own?'disabled':''} aria-label="${esc(MiaiReview.tj(p))}">${T(p,{w:44})}</button>`}).join('')}
+        ${sc.melds[0].map(x=>`<span class="gap"></span><span class="rv-meld">${x.tiles.map((p,i)=>T(x.t==='ankan'&&(i===0||i===3)?'back':p,{w:34,rot:x.t!=='ankan'&&i===0})).join('')}</span>`).join('')}</div>
+      <div class="rv-acts">${acts.map(a=>`<button class="btn ${a.o.e.type==='none'?'sub':''}" data-k="${esc(a.k)}" ${rvAns?'disabled':''}>${esc(a.o.label)}</button>`).join('')}</div>
+      <div class="rv-tags" style="color:#d9e8dc">${['自分の点数 '+sc.scores[0].toLocaleString()+'点',sc.riichi.slice(1).some(Boolean)?'他家リーチあり':'',sc.bad?'実戦で悪手':'実戦でMiaiと違った手'].filter(Boolean).map(t=>`<span style="background:rgba(0,0,0,.2)">${esc(t)}</span>`).join('')}</div>
+    </div></div></div>
+    <div id="rvRes"></div>`;
+  box.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{if(rvAns)return;rvAnswer(b.dataset.k)}));
+  if(rvAns)rvShowRes();
+}
+function rvAnswer(k){const sc=rvCur;const agg=rvAgg(sc);const me=agg.find(a=>a.k===k)||{k,p:0};const ok=k===agg[0].k;
+  rvAns={k,ok,p:me.p};const S=rvSrs();const c=S[sc.key]||{ivl:0,reps:0,lapses:0};
+  if(ok){c.reps++;c.ivl=c.ivl?Math.min(c.ivl*2.5,60):1;c.due=Date.now()+c.ivl*864e5}else{c.lapses++;c.ivl=0;c.due=Date.now()+10*6e4}
+  c.last=Date.now();S[sc.key]=c;store.set('rvsrs',S);rvRender()}
+function rvLab(a){return a.o.e.type==='dahai'?`${T(a.o.e.pai,{w:22})}<span>${esc(MiaiReview.tj(a.o.e.pai))}</span>`:`<span>${esc(a.o.label)}</span>`}
+function rvShowRes(){const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];const you=agg.find(a=>a.k===rvAns.k);
+  const played=sc.opts[sc.played];const pk=played?rvKey(played):'';const pa=agg.find(a=>a.k===pk);
+  const top=agg.slice(0,4);if(you&&!top.includes(you))top.push(you);
+  const S=rvSrs()[sc.key];
+  $('#rvRes').innerHTML=`<div class="rv-res"><p class="verdict ${rvAns.ok?'ok':'ng'}">${rvAns.ok?'正解！ Miai の第一候補と同じです。':'Miai の第一候補とは違います。'}</p>
+    <div class="rv-cands">${top.map(a=>`<div class="rv-cand ${a===you?'you':''}"><span class="lab">${rvLab(a)}${a===you?'<b style="color:var(--red);font-size:12px">あなた</b>':''}${a===pa?'<span style="font-size:12px;color:var(--mute)">（実戦）</span>':''}</span><span class="bar"><i style="width:${Math.round(a.p*100)}%"></i></span><span>${(a.p*100).toFixed(1)}%</span></div>`).join('')}</div>
+    <p class="note" style="margin:4px 0">数字は、その場面で Miai がその手を選ぶ確率です。実戦であなたが選んだのは「${esc(played?played.label:'?')}」（${pa?(pa.p*100).toFixed(1):'0'}%）でした。${rvAns.ok?`次は約${Math.round(S.ivl)}日後に出ます。`:'10分後にもう一度出ます。'}</p>
+    <div class="row" style="margin-top:6px"><button class="btn go" id="rvNext">次の問題へ</button><a class="btn sub" href="https://riichi.miai.moe/r/${esc(sc.id)}?at=${sc.at}" target="_blank" rel="noopener">Miaiでこの場面を見る</a></div></div>`;
+  $('#rvNext').addEventListener('click',()=>{rvAns=null;rvRender();$('#rvBox').scrollIntoView({behavior:'smooth',block:'start'})});
+}
+async function rvOpen(force){await mrReady;if(rvLoaded&&!force){rvRender();return}$('#rvBox').innerHTML='<p class="note">Miai から盤面を読み込んでいます…</p>';const f=await rvLoad();rvAns=null;rvRender();if(f)$('#rvStat').textContent+=`（${f}件の対局は読み込めませんでした）`}
+$('#rvAll').addEventListener('change',()=>rvOpen(true));
+
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
-const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)})};
-const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal'};
+const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)});if(id==='t5')rvOpen(false)};
+const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review'};
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+HASH[t.id])}));
 const fromHash=Object.keys(HASH).find(k=>'#'+HASH[k]===location.hash);if(fromHash)show(fromHash);
 }

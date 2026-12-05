@@ -82,5 +82,45 @@ function summarize(review,id){
     bySh:by(x=>x.own?'自分リーチ後':x.sh<=0?'聴牌':x.sh===1?'1向聴':'2向聴以上',['聴牌','1向聴','2向聴以上','自分リーチ後']),
     items};
 }
-root.MiaiReview={summarize,handStr,tj};
+
+/* 復習カード用：Miai の判断ごとに、その場面の盤面（自分の手牌・副露・各家の河・ドラ・点数）を取り出す */
+function scenes(review,id,opt={}){
+  const rv=review.review||review;const me=rv.seat;const ev=rv.events;
+  const dmap=new Map();rv.decisions.forEach(d=>dmap.set(d.at,d));
+  const WINDJ=['東','南','西','北'];
+  let st=null;const out=[];
+  const take=(arr,p)=>{const k=arr.indexOf(p);if(k>=0)arr.splice(k,1);else{const b=p.replace('r','');const k2=arr.findIndex(x=>x.replace('r','')===b);if(k2>=0)arr.splice(k2,1)}};
+  for(let i=0;i<ev.length;i++){const e=ev[i];
+    switch(e.type){
+      case 'start_kyoku':st={bakaze:e.bakaze,kyoku:e.kyoku,honba:e.honba||0,kyotaku:e.kyotaku||0,oya:e.oya,scores:e.scores.slice(),
+        dora:[e.dora_marker],hand:e.tehais[me].slice(),melds:[[],[],[],[]],river:[[],[],[],[]],riichi:[false,false,false,false],pendingRiichi:-1,disc:0,label:`${WIND[e.bakaze]}${e.kyoku}局`+(e.honba?` ${e.honba}本場`:'')};break;
+      case 'tsumo':if(e.actor===me)st.hand.push(e.pai);break;
+      case 'dahai':{const a=e.actor;if(a===me){take(st.hand,e.pai);st.disc++}
+        st.river[a].push({p:e.pai,tg:!!e.tsumogiri,r:st.pendingRiichi===a});if(st.pendingRiichi===a)st.pendingRiichi=-1;break}
+      case 'reach':st.pendingRiichi=e.actor;break;
+      case 'reach_accepted':st.riichi[e.actor]=true;if(e.scores)st.scores=e.scores.slice();break;
+      case 'chi':case 'pon':case 'daiminkan':{const a=e.actor;if(a===me)e.consumed.forEach(p=>take(st.hand,p));
+        const rr=st.river[e.target];if(rr.length)rr[rr.length-1].called=true;
+        st.melds[a].push({t:e.type,tiles:[e.pai,...e.consumed],from:(e.target-a+4)%4});break}
+      case 'ankan':{const a=e.actor;if(a===me)e.consumed.forEach(p=>take(st.hand,p));st.melds[a].push({t:'ankan',tiles:e.consumed.slice()});break}
+      case 'kakan':{const a=e.actor;if(a===me)take(st.hand,e.pai);const m=st.melds[a].find(m=>m.t==='pon'&&m.tiles[0].replace('r','')===e.pai.replace('r',''));if(m){m.t='kakan';m.tiles.push(e.pai)}break}
+      case 'dora':st.dora.push(e.dora_marker);break;
+      case 'hora':case 'ryukyoku':if(e.scores)st.scores=e.scores.slice();break;
+    }
+    const d=dmap.get(i);if(!d||!st||!d.options||d.options.length<2)continue;
+    if(!(d.bad||(opt.all&&!d.matched)))continue;
+    const own=e.actor===me&&(e.type==='tsumo'||e.type==='chi'||e.type==='pon');
+    const hand=st.hand.slice();let tsumo=null;
+    if(own&&e.type==='tsumo'){take(hand,e.pai);tsumo=e.pai}
+    const rel=k=>(me+k)%4; /* 0:自分 1:下家 2:対面 3:上家 */
+    out.push({key:id+':'+d.at,id,at:d.at,label:st.label,bakaze:st.bakaze,kyoku:st.kyoku,honba:st.honba,kyotaku:st.kyotaku,j:st.disc+1,
+      oya:st.oya===me,wind:WINDJ[(me-st.oya+4)%4],dora:st.dora.slice(),
+      scores:[0,1,2,3].map(k=>st.scores[rel(k)]),winds:[0,1,2,3].map(k=>WINDJ[(rel(k)-st.oya+4)%4]),
+      riichi:[0,1,2,3].map(k=>st.riichi[rel(k)]),
+      rivers:[0,1,2,3].map(k=>st.river[rel(k)].map(x=>({...x}))),melds:[0,1,2,3].map(k=>st.melds[rel(k)].map(m=>({...m,tiles:m.tiles.slice()}))),
+      hand,tsumo,own,offer:own?null:{p:e.pai,from:(e.actor-me+4)%4},
+      opts:d.options.map(o=>({e:o.event,p:o.p,label:actLabel(o.event)})),played:d.played,bad:!!d.bad,matched:!!d.matched,kind:kind(d)})
+  }
+  return out}
+root.MiaiReview={summarize,handStr,tj,scenes};
 })(typeof window!=='undefined'?window:globalThis);
