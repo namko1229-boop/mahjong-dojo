@@ -6,11 +6,14 @@
   const circ = (x, y, r, c) =>
     `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .72}" fill="#fff"/>` +
     `<circle cx="${x}" cy="${y}" r="${r * .5}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .18}" fill="#fff"/>`;
-  const stick = (x, y, h, c, w = 8) => {
-    const t = y - h / 2;
-    return `<rect x="${x - w / 2}" y="${t}" width="${w}" height="${h}" rx="${w / 2}" fill="${c}"/>` +
-      `<rect x="${x - w / 2 - .8}" y="${y - 1}" width="${w + 1.6}" height="2" rx="1" fill="${c}" opacity=".9"/>` +
-      `<line x1="${x}" y1="${t + 2.5}" x2="${x}" y2="${t + h - 2.5}" stroke="#fff" stroke-width="1.2" opacity=".55"/>`;
+  const DARK = { [G]: '#1d5a35', [R]: '#8f1f27', [B]: '#143871' };
+  const stick = (x, y, h, c, w = 10) => {
+    const t = y - h / 2, d = DARK[c] || c, rx = w * .42;
+    const node = yy => `<rect x="${x - w / 2 - 1.2}" y="${yy - 1.4}" width="${w + 2.4}" height="2.8" rx="1.4" fill="${d}"/>`;
+    return `<rect x="${x - w / 2}" y="${t}" width="${w}" height="${h}" rx="${rx}" fill="${c}" stroke="${d}" stroke-width="1"/>` +
+      node(t + 2) + node(y) + node(t + h - 2) +
+      `<rect x="${x - w * .18}" y="${t + 4}" width="${w * .2}" height="${h / 2 - 6}" rx="1" fill="#fff" opacity=".45"/>` +
+      `<rect x="${x - w * .18}" y="${y + 2.5}" width="${w * .2}" height="${h / 2 - 6}" rx="1" fill="#fff" opacity=".45"/>`;
   };
   const PIN = {
     1: () => `<circle cx="30" cy="37" r="19" fill="${G}"/><circle cx="30" cy="37" r="15" fill="#fff"/><circle cx="30" cy="37" r="12" fill="${R}"/><circle cx="30" cy="37" r="7" fill="#fff"/><circle cx="30" cy="37" r="4" fill="${B}"/>` +
@@ -25,21 +28,17 @@
     9: () => [[16, B], [37, R], [58, G]].map(([y, c]) => circ(14, y, 7.2, c) + circ(30, y, 7.2, c) + circ(46, y, 7.2, c)).join(''),
   };
   const SOU = {
-    1: () => `<ellipse cx="30" cy="36" rx="14" ry="20" fill="${G}"/><ellipse cx="30" cy="36" rx="9" ry="14" fill="#fff"/>` +
-      `<circle cx="30" cy="27" r="5" fill="${R}"/><path d="M22 44 Q30 60 38 44" stroke="${R}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
-      `<path d="M30 16 L30 8 M24 18 L20 11 M36 18 L40 11" stroke="${G}" stroke-width="2.6" stroke-linecap="round"/>`,
-    2: () => stick(30, 21, 24, G) + stick(30, 54, 24, B),
-    3: () => stick(30, 21, 24, B) + stick(18, 54, 24, G) + stick(42, 54, 24, G),
-    4: () => stick(18, 21, 24, G) + stick(42, 21, 24, B) + stick(18, 54, 24, B) + stick(42, 54, 24, G),
-    5: (red) => [[16, 20], [44, 20], [16, 55], [44, 55]].map(([x, y], i) => stick(x, y, 23, red ? R : (i % 3 ? B : G))).join('') + stick(30, 37, 23, R),
-    6: () => [15, 30, 45].map(x => stick(x, 21, 24, G) + stick(x, 54, 24, B)).join(''),
-    7: () => stick(30, 14, 17, R) + [15, 30, 45].map(x => stick(x, 37, 17, G) + stick(x, 60, 17, G)).join(''),
-    8: () => {
-      const s = (x, y, ang, c) => `<g transform="rotate(${ang} ${x} ${y})">${stick(x, y, 24, c, 6)}</g>`;
-      return s(12, 21, 0, G) + s(22, 21, 22, G) + s(38, 21, -22, G) + s(48, 21, 0, G) +
-        s(12, 54, 0, B) + s(22, 54, -22, B) + s(38, 54, 22, B) + s(48, 54, 0, B);
-    },
-    9: () => [14, 37, 60].map(y => stick(14, y, 18, G) + stick(30, y, 18, R) + stick(46, y, 18, B)).join(''),
+    1: () => `<ellipse cx="30" cy="38" rx="15" ry="21" fill="${G}"/><ellipse cx="30" cy="38" rx="10" ry="15" fill="#fff"/>` +
+      `<circle cx="30" cy="29" r="5.5" fill="${R}"/><path d="M21 46 Q30 63 39 46" stroke="${R}" stroke-width="3.6" fill="none" stroke-linecap="round"/>` +
+      `<path d="M30 17 L30 7 M23 19 L18 10 M37 19 L42 10" stroke="${G}" stroke-width="3" stroke-linecap="round"/>`,
+    2: () => stick(30, 21, 27, G, 12) + stick(30, 54, 27, B, 12),
+    3: () => stick(30, 21, 27, G, 11) + stick(17, 54, 27, B, 11) + stick(43, 54, 27, B, 11),
+    4: () => stick(17, 21, 27, G, 11) + stick(43, 21, 27, B, 11) + stick(17, 54, 27, B, 11) + stick(43, 54, 27, G, 11),
+    5: (red) => [[15, 20], [45, 20], [15, 55], [45, 55]].map(([x, y], i) => stick(x, y, 25, red ? R : (i === 0 || i === 3 ? G : B), 10)).join('') + stick(30, 37.5, 25, R, 10),
+    6: () => [13, 30, 47].map(x => stick(x, 21, 27, G, 10) + stick(x, 54, 27, B, 10)).join(''),
+    7: () => stick(30, 14, 18, R, 9) + [13, 30, 47].map(x => stick(x, 37, 18, G, 9) + stick(x, 60, 18, B, 9)).join(''),
+    8: () => [10.5, 23.5, 36.5, 49.5].map((x, i) => stick(x, 21, 27, G, 9) + stick(x, 54, 27, B, 9)).join(''),
+    9: () => [14, 37, 60].map((y, r) => stick(13, y, 19, G, 9.5) + stick(30, y, 19, R, 9.5) + stick(47, y, 19, B, 9.5)).join(''),
   };
   const MAN = ['一', '二', '三', '四', '伍', '六', '七', '八', '九'];
   const HON = { E: ['東', K], S: ['南', K], W: ['西', K], N: ['北', K], F: ['發', G], C: ['中', R] };
