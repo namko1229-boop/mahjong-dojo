@@ -9,7 +9,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'tools/mortal_review.py'
       - '.github/workflows/mortal-review.yml'
 
 permissions:

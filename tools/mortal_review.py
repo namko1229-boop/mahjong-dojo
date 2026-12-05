@@ -172,7 +172,7 @@ def review_seat(engine, events: list[dict], seat: int, with_top: bool = False) -
     return out
 
 
-def games_miai(n: int, days: int = 10) -> list[dict]:
+def games_miai(n: int, days: int = 10, name: str = 'Miai B') -> list[dict]:
     found = []
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     for back in range(0, days):
@@ -182,7 +182,7 @@ def games_miai(n: int, days: int = 10) -> list[dict]:
             continue
         for gid, v in json.loads(raw).items():
             p = v.split('|')
-            if len(p) == 4 and 'Miai B' in p:
+            if len(p) == 4 and name in p:
                 found.append({'id': gid, 'd': d, 'p': p})
         if len(found) >= n * 2:
             break
@@ -217,6 +217,7 @@ def main():
     ap.add_argument('--bots', default='Miai B,zero-test2', help='検討するAI（カンマ区切り）')
     ap.add_argument('--seat-only', action='store_true', help='AIの席だけを検討する（相手の席は省く）')
     ap.add_argument('--days', type=int, default=10, help='Miai B の対局を探す日数')
+    ap.add_argument('--append', action='store_true', help='既存の出力に、指定したAIの分だけを追加・差し替えする')
     args = ap.parse_args()
 
     s42 = Path(args.s42).resolve()
@@ -232,9 +233,8 @@ def main():
               'tau': TAU, 'generated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
               'games': [], 'decisions': []}
     wanted = [b.strip() for b in args.bots.split(',') if b.strip()]
-    for bot, src in (('Miai B', lambda n: games_miai(n, args.days)), ('zero-test2', games_zero)):
-        if bot not in wanted:
-            continue
+    for bot in wanted:
+        src = games_zero if bot == 'zero-test2' else (lambda n, b=bot: games_miai(n, args.days, b))
         cands = src(args.games)
         done = 0
         for g in cands:
@@ -276,6 +276,34 @@ def main():
                   cols=['g', 's', 'k', 't', 'sh', 'rr', 'me', 'n', 'real', 'best', 'ql', 'pr', 'u', 'i', 'top'], rows=rows)
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
+    if args.append and out.exists():
+        old = json.loads(out.read_text())
+        oc = {c: i for i, c in enumerate(old['cols'])}
+        keep = [i for i, g in enumerate(old['games']) if g['bot'] not in wanted]
+        remap = {gi: n for n, gi in enumerate(keep)}
+        games = [old['games'][i] for i in keep]
+        kyokus, kidx = [], {}
+
+        def kid(k):
+            if k not in kidx:
+                kidx[k] = len(kyokus)
+                kyokus.append(k)
+            return kidx[k]
+        rows2 = []
+        for r in old['rows']:
+            if r[oc['g']] in remap:
+                r = list(r)
+                r[oc['g']] = remap[r[oc['g']]]
+                r[oc['k']] = kid(old['kyoku'][r[oc['k']]])
+                rows2.append(r)
+        off = len(games)
+        for r in packed['rows']:
+            r = list(r)
+            r[0] += off
+            r[2] = kid(packed['kyoku'][r[2]])
+            rows2.append(r)
+        games += packed['games']
+        packed.update(games=games, kyoku=kyokus, rows=rows2)
     out.write_text(json.dumps(packed, ensure_ascii=False, separators=(',', ':')))
     print(f'wrote {out} games={len(result["games"])} decisions={len(rows)}')
 
