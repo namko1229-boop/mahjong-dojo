@@ -287,14 +287,14 @@ table.mr td.hi{color:var(--red);font-weight:700}
 
 <section class="panel" id="p3" role="tabpanel" aria-labelledby="t3">
   <div class="felt">
-    <h2>Miai B と zero-test2 の打ち筋を比べる</h2>
+    <h2>Miai B・zero-test2・Noob-bot の打ち筋を比べる</h2>
     <p class="note">RiichiLab の牌譜をこのブラウザで読み込んで集計します。基準として、同じ卓にいた相手（他のボット）の平均も並べます。</p>
     <div class="row">
       <label for="nGames">集計する対局数（各AI）</label>
       <select id="nGames"><option value="30">30局</option><option value="60" selected>60局</option><option value="120">120局</option><option value="999">取れるだけ</option></select>
       <button class="btn go" id="runStyle">集計する</button>
     </div>
-    <p class="note" id="styleSt">Miai B は直近7日の対局から、zero-test2 は全261局（2026年7月29〜31日）から、新しい順に取ります。</p>
+    <p class="note" id="styleSt">Miai B と Noob-bot は直近7日の対局から、zero-test2 は全261局（2026年7月29〜31日）から、新しい順に取ります。</p>
   </div>
   <div id="styleOut"></div>
 </section>
@@ -411,7 +411,8 @@ const LOG=(d,id)=>`https://logs.riichi.dev/mjai-logs/${d}/${id}.jsonl.gz`;
 const NAMES='https://tettyan809-dotcom.github.io/riichilab-tenhou/names/';
 const BOTS=[
   {n:'Miai B',r:1939,note:'nanomena 氏のAI（Miai）。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月3日時点の4人打ちランキング。'},
-  {n:'zero-test2',r:2059,file:'data/zero-test2.json',note:'RiichiLab 全期間ランキング1位（2026年7月29〜31日に261局、1位103回）。対局は終了しているため、全261局を一覧で表示します。'}];
+  {n:'zero-test2',r:2059,file:'data/zero-test2.json',note:'RiichiLab 全期間ランキング1位（2026年7月29〜31日に261局、1位103回）。対局は終了しているため、全261局を一覧で表示します。'},
+  {n:'Noob-bot',r:1849,note:'説明欄に「nashout.com - test bot」とある、zero-test2（nashout.com）系のAI。現在も対局中のため、直近の対局を RiichiLab から探します。通算5,029局で4位率17.7%と、ラスの少なさが特徴です（2026年12月6日時点）。'}];
 const ymdLocal=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 async function gunzipText(buf){const u8=new Uint8Array(buf);if(u8[0]===0x1f&&u8[1]===0x8b)return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(u8)}
 
@@ -766,7 +767,7 @@ $('#s42load').addEventListener('click',async e=>{
   const out=$('#s42out');out.innerHTML='<p class="note">読み込んでいます…</p>';
   let R;try{const r=await fetch('data/mortal-s42.json',{cache:'no-store'});if(!r.ok)throw 0;R=await r.json()}catch(err){out.innerHTML='<p class="note">まだ検討結果がありません。GitHub の計算機での検討が終わると表示されます。</p>';return}
   const G=R.games;const ALL=R.rows?R.rows.map(r=>{const o={};R.cols.forEach((c,i)=>o[c]=r[i]);o.k=R.kyoku[o.k];return o}):R.decisions;const D=ALL.filter(d=>d.n>1&&!d.u&&!d.me);
-  const others=d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n);const groups=[BOTS[0],{n:`相手（${BOTS[0].n}の卓）`,f:d=>G[d.g].bot===BOTS[0].n&&others(d)},BOTS[1],{n:`相手（${BOTS[1].n}の卓）`,f:d=>G[d.g].bot===BOTS[1].n&&others(d)}].map(x=>x.f?x:{n:x.n,f:d=>G[d.g].bot===x.n&&G[d.g].seat===d.s});
+  const others=d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n);const groups=BOTS.filter(B=>G.some(g=>g.bot===B.n)).flatMap(B=>[B,{n:`相手（${B.n}の卓）`,f:d=>G[d.g].bot===B.n&&others(d)}]).map(x=>x.f?x:{n:x.n,f:d=>G[d.g].bot===x.n&&G[d.g].seat===d.s});
   const rowsDef=[
     {l:'全体',f:()=>true},
     {l:'打牌（2向聴以上）',f:d=>s42cat(d)==='打牌'&&d.sh>=2},
@@ -897,7 +898,7 @@ const mrReady=mrLoad();
     <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">他家リーチ中に、現物以外を切って押した割合（AI／Mortal-S42）</caption><thead><tr><th>自分の手</th>${TB.map(x=>`<th>${x}巡目</th>`).join('')}</tr></thead><tbody>${pfRows}</tbody></table>
     <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">リーチできる聴牌でリーチした割合（AI／Mortal-S42）</caption><thead><tr><th></th>${TB.map(x=>`<th>${x}巡目</th>`).join('')}</tr></thead><tbody><tr><td>リーチ</td>${riRow}</tr></tbody></table>
     <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">他家の打牌に鳴けるとき、鳴いた割合</caption><thead><tr><th>場面</th><th>回数</th><th>AI</th><th>Mortal-S42</th></tr></thead><tbody>${callRows}</tbody></table>`};
-  box.innerHTML=`<details><summary>集計表を見る（Miai B・zero-test2）</summary>${sec('Miai B')}${sec('zero-test2')}<p class="note">表のマスにポインターを合わせると、その場面の回数が出ます。集計日：${esc((d.generated||'').slice(0,10))}</p></details>`;
+  box.innerHTML=`<details><summary>集計表を見る（${Object.keys(d.tables).join('・')}）</summary>${Object.keys(d.tables).map(sec).join('')}<p class="note">表のマスにポインターを合わせると、その場面の回数が出ます。集計日：${esc((d.generated||'').slice(0,10))}</p></details>`;
 })();
 
 /* ===== ⑤ 悪手の復習カード ===== */

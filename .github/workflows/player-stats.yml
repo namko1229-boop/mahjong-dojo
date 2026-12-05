@@ -1,0 +1,37 @@
+name: 成績の指標を集計
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/player_stats.py'
+      - '.github/workflows/player-stats.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player-stats
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Summarize
+        run: python tools/player_stats.py
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/player-stats.json
+          git diff --cached --quiet && exit 0
+          git commit -m "成績の指標の集計を更新"
+          git pull --rebase
+          git push
