@@ -90,11 +90,11 @@ def main():
                 i = r[col['i']]
                 if i not in remap:
                     continue
-                decs.append([remap[i], r[col['real']], r[col['best']], r[col['pr']], r[col['top']]])
+                decs.append([remap[i], r[col['real']], r[col['best']], r[col['pr']], r[col['top']], r[col['sh']]])
             name = f"{g['id']}.json"
             (out_dir / name).write_text(json.dumps(
                 {'bot': bot, 'id': g['id'], 'd': g['d'], 'p': g['p'], 'seat': g['seat'], 'place': place,
-                 'scores': scores, 'cols': ['i', 'real', 'best', 'pr', 'top'], 'decisions': decs, 'events': ev},
+                 'scores': scores, 'cols': ['i', 'real', 'best', 'pr', 'top', 'sh'], 'decisions': decs, 'events': ev},
                 ensure_ascii=False, separators=(',', ':')))
             index['games'].append({'bot': bot, 'id': g['id'], 'd': g['d'], 'p': g['p'], 'seat': g['seat'],
                                    'place': place, 'scores': scores, 'file': f'data/trace/{name}',
