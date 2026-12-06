@@ -219,12 +219,46 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .rv-res .verdict{font-size:18px;font-weight:700;margin:0 0 6px}
 .rv-res .verdict.ok{color:#1f7a45}.rv-res .verdict.ng{color:var(--red)}
 .rv-cands{display:grid;gap:6px;margin:6px 0}
-.rv-cand{display:grid;grid-template-columns:120px 1fr 54px;gap:8px;align-items:center;font-size:14px}
+.rv-cand{display:grid;grid-template-columns:minmax(120px,max-content) 1fr 54px;gap:8px;align-items:center;font-size:14px}
 .rv-cand .bar{height:10px;border-radius:5px;background:#e3dccb;overflow:hidden}.rv-cand .bar i{display:block;height:100%;background:#2c7a4b}
 .rv-cand.you .bar i{background:var(--red)}
 .rv-cand .lab{display:flex;gap:4px;align-items:center}
 .rv-tags{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--mute);margin-top:4px}
 .rv-tags span{background:var(--bg);border-radius:6px;padding:1px 6px}
+.nz-games{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.nz-g{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;width:100%;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:9px 12px;font-size:14px}
+.nz-g:hover{border-color:#2c7a4b}.nz-g.on{border-color:#2c7a4b;background:#eef6ef}.nz-g:focus-visible{outline:3px solid #f6d36b}
+.nz-g .mute{font-size:12px;color:var(--mute)}.nz-g u{text-decoration:none;font-weight:700;color:#1f7a45}
+.nz-bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin:8px 0}.nz-bar .sp{flex:1}
+.nz-wrap{background:#0f3a26;border-radius:14px;padding:8px}
+.nz-board{--u:calc(100cqw/600);position:relative;width:min(100%,640px);aspect-ratio:1;margin:0 auto;border-radius:10px;container-type:inline-size;overflow:hidden;background:radial-gradient(circle at 50% 50%,#2b7d55 0,#1f6644 60%,#185437 100%)}
+.nz-board *{--u:calc(100cqw/600)}
+.nz-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.nz-t{display:inline-block;line-height:0}
+.nz-t svg{display:block;width:calc(var(--u)*26);height:calc(var(--u)*34.7)}
+.nz-t.rr svg{width:calc(var(--u)*34.7);height:calc(var(--u)*26)}
+.nz-river{position:absolute;left:calc(var(--u)*222);top:calc(var(--u)*384)}
+.nz-row{display:flex;align-items:flex-end;height:calc(var(--u)*35.5)}
+.nz-river .called{opacity:.35}
+.nz-river .last svg{filter:drop-shadow(0 0 calc(var(--u)*3) #ffe680) drop-shadow(0 0 calc(var(--u)*2) #ffe680)}
+.nz-center{position:absolute;z-index:1;left:calc(var(--u)*222);top:calc(var(--u)*222);width:calc(var(--u)*156);height:calc(var(--u)*156);background:#0f3324;border-radius:calc(var(--u)*10);box-shadow:inset 0 0 0 calc(var(--u)*2) #2c6b4b;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:calc(var(--u)*2);padding-bottom:calc(var(--u)*8)}
+.nz-kyoku{font-size:calc(var(--u)*20);font-weight:700}
+.nz-sub{font-size:calc(var(--u)*11);color:#cfe3d6}
+.nz-dora{display:flex;gap:calc(var(--u)*1);margin-top:calc(var(--u)*3)}
+.nz-dora .nz-t svg{width:calc(var(--u)*17);height:calc(var(--u)*22.7)}
+.nz-score{position:absolute;left:50%;top:calc(var(--u)*356);transform:translateX(-50%);font-size:calc(var(--u)*13);color:#fff;white-space:nowrap;display:flex;align-items:center;gap:calc(var(--u)*4)}
+.nz-score b{color:#f6d36b}.nz-score.oya b{background:#c62f38;color:#fff;border-radius:calc(var(--u)*3);padding:0 calc(var(--u)*3)}
+.nz-stick{display:inline-block;width:calc(var(--u)*26);height:calc(var(--u)*5);background:#fff;border-radius:calc(var(--u)*3);box-shadow:inset 0 0 0 calc(var(--u)*1.5) #ddd;position:relative}
+.nz-stick::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:50%;background:#c62f38;transform:translate(-50%,-50%)}
+.nz-name{position:absolute;left:calc(var(--u)*395);top:calc(var(--u)*386);font-size:calc(var(--u)*12);color:#d9e8dc;max-width:calc(var(--u)*140);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nz-edge{position:absolute;left:calc(var(--u)*56);right:calc(var(--u)*14);bottom:calc(var(--u)*6);display:flex;justify-content:space-between;align-items:flex-end;gap:calc(var(--u)*8)}
+.nz-edge .nz-t svg{width:calc(var(--u)*20);height:calc(var(--u)*26.7)}
+.nz-edge .nz-t.rr svg{width:calc(var(--u)*26.7);height:calc(var(--u)*20)}
+.nz-backs,.nz-melds{display:flex;align-items:flex-end}.nz-melds{gap:calc(var(--u)*5)}.nz-meld{display:flex;align-items:flex-end}
+.nz-me{margin-top:10px;background:#0f3a26}
+.nz-me .rv-hand button svg{width:min(44px,calc((100vw - 64px)/14.5));height:auto}
+@media(max-width:760px){.nz-wrap{padding:3px}}
+.nz-offer{display:flex;align-items:center;gap:8px;color:#d9e8dc;font-size:13px;margin:-2px 0 8px}
 @media(max-width:760px){.rv-table{grid-template-columns:1fr;grid-template-areas:"c" "t" "l" "r" "b"}}
 </style>
 </head>
@@ -239,6 +273,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 打ち筋を比べる</button>
   <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Mortalと比べる</button>
   <button class="tab" role="tab" id="t5" aria-selected="false" aria-controls="p5">⑤ 悪手の復習</button>
+  <button class="tab" role="tab" id="t6" aria-selected="false" aria-controls="p6">⑥ AI牌譜なぞり</button>
 </div>
 
 <section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
@@ -396,11 +431,23 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <div id="rvBox"><p class="note">読み込み中…</p></div>
 </section>
 
+<section class="panel" id="p6" role="tabpanel" aria-labelledby="t6">
+  <div class="rv-head">
+    <h2>AI牌譜なぞり</h2>
+    <p class="note">強いAIの半荘を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、参考として Mortal-S42 の候補ごとの確率を出します。進み具合と答えはこのブラウザに保存されます。</p>
+    <div class="row" style="gap:8px 18px"><label for="nzMode">止まる場面</label>
+      <select id="nzMode"><option value="all">すべての判断</option><option value="own">自分の手番だけ（鳴きの判断は飛ばす）</option><option value="act">リーチ・鳴き・和了の判断だけ</option><option value="south">南場だけ（すべての判断）</option></select></div>
+  </div>
+  <ul class="nz-games" id="nzGames"><li class="note">読み込み中…</li></ul>
+  <div id="nzBox"></div>
+</section>
+
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
 </div>
 
 <script src="js/miai-review.js"></script>
 <script src="js/tiles.js"></script>
+<script src="js/trace.js"></script>
 <script>
 {
 /* ===== 共通 ===== */
@@ -969,11 +1016,12 @@ function rvShowRes(){const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];const 
 }
 async function rvOpen(force){await mrReady;if(rvLoaded&&!force){rvRender();return}$('#rvBox').innerHTML='<p class="note">Miai から盤面を読み込んでいます…</p>';const f=await rvLoad();rvAns=null;rvRender();if(f)$('#rvStat').textContent+=`（${f}件の対局は読み込めませんでした）`}
 $('#rvAll').addEventListener('change',()=>rvOpen(true));
+$('#nzMode').addEventListener('change',e=>nzSetMode(e.target.value));
 
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
-const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)});if(id==='t5')rvOpen(false)};
-const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review'};
+const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)});if(id==='t5')rvOpen(false);if(id==='t6')nzOpen()};
+const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review',t6:'trace'};
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+HASH[t.id])}));
 const fromHash=Object.keys(HASH).find(k=>'#'+HASH[k]===location.hash);if(fromHash)show(fromHash);
 }
