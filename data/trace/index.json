@@ -1,0 +1,131 @@
+{
+ "model": "Mortal-S42 (S42.8k)",
+ "games": [
+  {
+   "bot": "Miai B",
+   "id": "051577a7-9b7f-4e50-b2b3-ad6fa80ed03a",
+   "d": "2026-12-04",
+   "p": [
+    "Aurora",
+    "Miai B",
+    "apex",
+    "mocha"
+   ],
+   "seat": 1,
+   "place": 1,
+   "scores": [
+    19800,
+    53000,
+    27400,
+    800
+   ],
+   "file": "data/trace/051577a7-9b7f-4e50-b2b3-ad6fa80ed03a.json",
+   "n": 151
+  },
+  {
+   "bot": "Miai B",
+   "id": "02128728-00a5-44c7-a766-04b590738c93",
+   "d": "2026-12-04",
+   "p": [
+    "new_3",
+    "Gody9_v0",
+    "Miai B",
+    "mira-a"
+   ],
+   "seat": 2,
+   "place": 2,
+   "scores": [
+    27600,
+    43900,
+    28100,
+    1400
+   ],
+   "file": "data/trace/02128728-00a5-44c7-a766-04b590738c93.json",
+   "n": 147
+  },
+  {
+   "bot": "Miai B",
+   "id": "015c3951-0c7d-4637-8bc5-2d3f9eda85e8",
+   "d": "2026-12-04",
+   "p": [
+    "Aurora",
+    "Teru4p",
+    "Miai B",
+    "YomiYori"
+   ],
+   "seat": 2,
+   "place": 4,
+   "scores": [
+    19400,
+    43600,
+    11200,
+    25800
+   ],
+   "file": "data/trace/015c3951-0c7d-4637-8bc5-2d3f9eda85e8.json",
+   "n": 128
+  },
+  {
+   "bot": "Noob-bot",
+   "id": "004c611c-7667-4b05-83ad-4ef704b3dc38",
+   "d": "2026-12-05",
+   "p": [
+    "Y_erika",
+    "Epsilon-Prism u4-latest",
+    "Aurora",
+    "Noob-bot"
+   ],
+   "seat": 3,
+   "place": 1,
+   "scores": [
+    24400,
+    22300,
+    18400,
+    35900
+   ],
+   "file": "data/trace/004c611c-7667-4b05-83ad-4ef704b3dc38.json",
+   "n": 112
+  },
+  {
+   "bot": "Noob-bot",
+   "id": "09dee93e-3d7a-442d-9b13-51cc6a688198",
+   "d": "2026-12-05",
+   "p": [
+    "SL6",
+    "牌効率くん",
+    "InfiniteRichi_23M",
+    "Noob-bot"
+   ],
+   "seat": 3,
+   "place": 2,
+   "scores": [
+    -3500,
+    38000,
+    32700,
+    34800
+   ],
+   "file": "data/trace/09dee93e-3d7a-442d-9b13-51cc6a688198.json",
+   "n": 118
+  },
+  {
+   "bot": "Noob-bot",
+   "id": "01e69cec-b955-4f1f-8e44-db1ed1cb6df7",
+   "d": "2026-12-05",
+   "p": [
+    "みーにょ6段",
+    "Noob-bot",
+    "instrument",
+    "jan"
+   ],
+   "seat": 1,
+   "place": 4,
+   "scores": [
+    26400,
+    9400,
+    40500,
+    24700
+   ],
+   "file": "data/trace/01e69cec-b955-4f1f-8e44-db1ed1cb6df7.json",
+   "n": 187
+  }
+ ]
+}
