@@ -233,7 +233,9 @@ def analyze(A, ev, seat):
                 A['aka'] += sum(1 for p in tiles if p.endswith('r'))
                 if st['reach'][a]:
                     us = [dora_of(x) for x in e.get('ura_markers') or []]
-                    A['ura'] += sum(us.count(t34(p)) for p in tiles)
+                    u = sum(us.count(t34(p)) for p in tiles)
+                    A['ura'] += u
+                    A['ura_all'] += u
                 # 役
                 pw = (a - st['oya']) % 4
                 rinshan = tsumo and prev is not None and prev['type'] == 'tsumo' and i >= 2 and ev[i - 2]['type'] in ('ankan', 'kakan', 'daiminkan')
@@ -322,7 +324,7 @@ def summarize(A):
         '放銃率': round(houju_rate, 4), '放銃平得': round(houju_avg), '放銃度': round(houju_rate * houju_avg),
         '一発率': p(A['ippatsu'], rh), '染め率': p(A['y_some'], yn), '三色率': p(A['y_sanshoku'], yn), '断么率': p(A['y_tanyao'], yn),
         '全帯率': p(A['y_chanta'], yn), '対子率': p(A['y_toitoi'], yn), '七対率': p(A['y_chiitoi'], yn), '平和率': p(A['y_pinfu'], yn),
-        '平均赤': round(A['aka'] / h, 4), '平均裏': round(A['ura'] / rh, 4), '平均ドラ': round(A['dora'] / h, 4),
+        '平均赤': round(A['aka'] / h, 4), '平均裏': round(A['ura'] / rh, 4), '平均ドラ': round((A['dora'] + A['aka'] + A['ura_all']) / h, 4), '平均表ドラ': round(A['dora'] / h, 4),
         'アガリ放銃差': round(hora_rate - houju_rate, 4), 'アガリ放銃度差': round(hora_rate * hora_avg - houju_rate * houju_avg),
         '局収支': round(A['kyoku_pts'] / k, 2), '嶺上率': p(A['y_rinshan'], yn),
         '_役を判定できた和了': int(A['yaku_n']), '_和了': int(A['hora']),
