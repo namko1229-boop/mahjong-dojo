@@ -160,7 +160,7 @@
     return `<div class="nz-bar"><b>${esc(G.bot)}</b><span>${esc(G.d)}・${G.place}着</span>
       <span>答えた判断 ${done.length}/${decided.length}・一致 ${okN}（${done.length ? Math.round(okN / done.length * 100) : 0}%）</span>
       <span class="sp"></span>
-      <label class="nz-speed">速さ <select id="nzSpeed">${[['900', 'ゆっくり'], ['500', 'ふつう'], ['220', '速い'], ['0', '一瞬']].map(([v, l]) => `<option value="${v}" ${String(speed) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="nz-speed">速さ <select id="nzSpeed">${[['-1', '手動（→／スペース）'], ['900', '自動・ゆっくり'], ['500', '自動・ふつう'], ['220', '自動・速い'], ['0', '飛ばす']].map(([v, l]) => `<option value="${v}" ${String(speed) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn sub" id="nzPrev" ${cur <= 0 && !playing ? 'disabled' : ''}>◀ 前へ</button>
       <button class="btn sub" id="nzRestart">最初から</button></div>`;
   }
@@ -190,7 +190,7 @@
       const dl = r ? r.deltas.map((d, k) => ({ d, k })).filter(x => x.d).map(x => `${REL[(x.k - G.seat + 4) % 4]} ${x.d > 0 ? '+' : ''}${x.d.toLocaleString()}`).join('<br>') : '';
       const wh = r && r.list[0] ? `<div class="nz-win">${r.list[0].hand.slice().sort((a, b) => SORT(a) - SORT(b)).map(p => T(p, { w: 20 })).join('')}${st0.melds[r.list[0].a].map(m => '<i></i>' + m.tiles.map(p => T(p, { w: 18 })).join('')).join('')}</div>` : '';
       paint(stop.i, {}, `<div class="nz-card"><p class="verdict">${stop.last ? '対局終了' : '局の結果'}</p><p>${lines.join('<br>') || '—'}</p>${wh}<p class="note">${dl}</p>
-        ${stop.last ? `<p class="note">最終：<br>${G.p.map((n, k) => `${esc(n)} ${G.scores[k].toLocaleString()}`).join('<br>')}</p>` : '<button class="btn go" id="nzNext">次の局へ ▶</button>'}</div>`);
+        ${stop.last ? `<p class="note">最終：<br>${G.p.map((n, k) => `${esc(n)} ${G.scores[k].toLocaleString()}`).join('<br>')}</p>` : '<button class="btn go" id="nzNext">次の局へ ▶ <small>(Enter)</small></button>'}</div>`);
       bindNext(); return;
     }
     const d = stop.d; const o = opts(d); const a = S.ans[stop.i];
@@ -229,7 +229,7 @@
       ${a.ok ? '' : `<p class="note" style="margin:0 0 4px">あなた：${esc(label(a.k, ctx))}</p>`}
       <p class="note" style="margin:4px 0 2px">参考：Mortal-S42 の確率</p>
       ${rows.map(([k, p]) => row(k, p, norm(k) === norm(a.k))).join('')}${youIn ? '' : row(a.k, null, true)}
-      <button class="btn go" id="nzNext">次へ ▶</button></div>`;
+      <button class="btn go" id="nzNext">次へ ▶ <small>(Enter)</small></button></div>`;
   }
 
   function pick(k) {
@@ -238,34 +238,64 @@
     render();
   }
 
-  /* ---------- 自動再生：次の止まる場面まで、1打ずつ進める ---------- */
-  let speed = 500;
+  /* ---------- 再生：次の止まる場面まで、1打ずつ進める（手動は →／スペース、自動は一定間隔） ---------- */
+  let speed = -1; // -1 は手動
+  let step = null; // {frames, k, go}
   const VISIBLE = new Set(['dahai', 'chi', 'pon', 'daiminkan', 'ankan', 'kakan', 'reach_accepted', 'start_kyoku']);
-  function stopPlay() { if (playing) { clearTimeout(playing); playing = null; } }
+  function stopPlay() { if (playing) { clearTimeout(playing); playing = null; } step = null; }
+  function showFrame() {
+    const f = step.frames[step.k];
+    const manual = speed < 0;
+    paint(f, {}, `<div class="nz-card"><p class="note">${manual ? '<b>→</b> キーか <b>スペース</b> で1打進みます（<b>←</b> で1打戻る）。' : '再生中…'}</p>
+      <p class="note">次の判断まで あと${step.frames.length - step.k}打</p>
+      ${manual ? '<button class="btn go" id="nzStep">1打進む ▶</button>' : ''}<button class="btn sub" id="nzSkip">次の判断まで飛ばす ⏭</button></div>`);
+    const sk = $('#nzSkip'); if (sk) sk.addEventListener('click', () => { const g = step.go; stopPlay(); g(); });
+    const st = $('#nzStep'); if (st) st.addEventListener('click', () => advance());
+  }
+  function advance() {
+    if (!step) return;
+    step.k++;
+    if (step.k >= step.frames.length) { const g = step.go; stopPlay(); g(); return; }
+    showFrame();
+    if (speed > 0) playing = setTimeout(advance, G.events[step.frames[step.k]].type === 'start_kyoku' ? speed * 2 : speed);
+  }
+  function back() { if (step && step.k > 0) { step.k--; showFrame(); } }
   function playTo(n) {
     stopPlay();
     if (n >= stops.length) return;
     const from = stops[cur] ? stops[cur].i + 1 : 0, to = stops[n].i;
     const go = () => { cur = n; save(s => { s.pos = stops[cur].i; }); render(); };
-    if (!speed || to <= from) { go(); return; }
-    let p = from;
-    const tick = () => {
-      while (p < to && !VISIBLE.has(G.events[p].type)) p++;
-      if (p >= to) { playing = null; go(); return; }
-      const e = G.events[p];
-      paint(p, {}, `<div class="nz-card"><p class="note">再生中…</p><button class="btn sub" id="nzSkip">次の判断まで飛ばす ⏭</button></div>`);
-      const sk = $('#nzSkip'); if (sk) sk.addEventListener('click', () => { stopPlay(); go(); });
-      p++;
-      playing = setTimeout(tick, e.type === 'start_kyoku' ? speed * 2 : speed);
-    };
-    playing = 1; tick();
+    const frames = [];
+    for (let p = from; p < to; p++) if (VISIBLE.has(G.events[p].type)) frames.push(p);
+    if (!speed || !frames.length) { go(); return; }
+    step = { frames, k: 0, go };
+    showFrame();
+    if (speed > 0) playing = setTimeout(advance, speed);
   }
 
-  function bindNext() { const nb = $('#nzNext'); if (nb) { nb.addEventListener('click', () => playTo(cur + 1)); nb.focus({ preventScroll: true }); } }
+  /* キー操作：Enter で「次へ」、→／スペースで1打進む、← で1打戻る */
+  document.addEventListener('keydown', ev => {
+    const panel = document.getElementById('p6');
+    if (!panel || !panel.classList.contains('on') || !G) return;
+    const tag = (ev.target.tagName || '').toLowerCase();
+    if (tag === 'select' || tag === 'input' || tag === 'textarea' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const next = $('#nzNext');
+    if (ev.key === 'Enter') { if (next) { ev.preventDefault(); next.click(); } return; }
+    if (ev.key === 'ArrowRight' || ev.key === ' ') {
+      if (step) { ev.preventDefault(); stopPlayTimerOnly(); advance(); }
+      else if (next) { ev.preventDefault(); next.click(); }
+      else if (ev.key === ' ') ev.preventDefault();
+      return;
+    }
+    if (ev.key === 'ArrowLeft' && step) { ev.preventDefault(); stopPlayTimerOnly(); back(); }
+  });
+  function stopPlayTimerOnly() { if (playing) { clearTimeout(playing); playing = null; } }
+
+  function bindNext() { const nb = $('#nzNext'); if (nb) { nb.addEventListener('click', () => playTo(cur + 1)); nb.focus({ preventScroll: true }); nb.title = 'Enter キーでも進みます'; } }
   function bindBar() {
     const p = $('#nzPrev'); if (p) p.addEventListener('click', () => { stopPlay(); cur = Math.max(0, cur - 1); save(s => { s.pos = stops[cur].i; }); render(); });
     const r = $('#nzRestart'); if (r) r.addEventListener('click', () => { stopPlay(); if (!confirmReset()) return; store.set(saveKey(), { ans: {}, pos: 0 }); cur = 0; renderList(); render(); });
-    const sp = $('#nzSpeed'); if (sp) sp.addEventListener('change', () => { speed = +sp.value; store.set('nzspeed', speed); });
+    const sp = $('#nzSpeed'); if (sp) sp.addEventListener('change', () => { speed = +sp.value; store.set('nzspeed', speed); sp.blur(); if (step) { stopPlayTimerOnly(); showFrame(); if (speed > 0) playing = setTimeout(advance, speed); else if (speed === 0) { const g = step.go; stopPlay(); g(); } } });
   }
   const confirmReset = () => { const s = saved(); return !Object.keys(s.ans).length || window.confirm('この半荘の答えを消して、最初からやり直しますか？'); };
 
@@ -300,7 +330,7 @@
     if (loaded) return; loaded = true;
     try { IX = await (await fetch('data/trace/index.json')).json(); } catch (e) { $('#nzGames').innerHTML = '<li class="note">対局データを読み込めませんでした。</li>'; return; }
     mode = store.get('nzmode', 'all'); $('#nzMode').value = mode;
-    speed = store.get('nzspeed', 500);
+    speed = store.get('nzspeed', -1);
     renderList();
   }
   window.nzOpen = nzOpen;
