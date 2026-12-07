@@ -196,6 +196,8 @@ def analyze(A, ev, seat):
                 st['melds'][a].append({'t': t, 'tiles': tiles})
             if t in ('chi', 'pon', 'daiminkan'):
                 st['called'][a] = True
+            if t in ('daiminkan', 'ankan', 'kakan') and a == seat:
+                A['kan'] += 1
             st['any_call'] = True
             st['ippatsu'] = [False] * 4
         elif t == 'dora':
@@ -312,7 +314,7 @@ def summarize(A):
     return {
         'games': int(A['games']), 'kyoku': int(A['kyoku']),
         '副露率': p(A['furo_kyoku'], k), '飛び率': p(A['tobi'], g), '流局平得': round(A['ryu_pts'] / (A['ryu'] or 1), 1),
-        '流聴率': p(A['ryu_ten'], A['ryu']),
+        '流聴率': p(A['ryu_ten'], A['ryu']), '回線切り率': 0.0, '平均槓': round(A['kan'] / k, 4),
         'トップ率': p(A['r1'], g), 'ラス率': p(A['r4'], g), '連対率': p(A['r1'] + A['r2'], g),
         'AL逆転率': p(A['al_up'], A['al_n_up']), 'AL逆転され率': p(A['al_down'], A['al_n_down']),
         '平順': round((A['r1'] + 2 * A['r2'] + 3 * A['r3'] + 4 * A['r4']) / g, 4),
@@ -326,7 +328,7 @@ def summarize(A):
         '全帯率': p(A['y_chanta'], yn), '対子率': p(A['y_toitoi'], yn), '七対率': p(A['y_chiitoi'], yn), '平和率': p(A['y_pinfu'], yn),
         '平均赤': round(A['aka'] / h, 4), '平均裏': round(A['ura'] / rh, 4), '平均ドラ': round((A['dora'] + A['aka'] + A['ura_all']) / h, 4), '平均表ドラ': round(A['dora'] / h, 4),
         'アガリ放銃差': round(hora_rate - houju_rate, 4), 'アガリ放銃度差': round(hora_rate * hora_avg - houju_rate * houju_avg),
-        '局収支': round(A['kyoku_pts'] / k, 2), '嶺上率': p(A['y_rinshan'], yn),
+        '局収支': round(A['kyoku_pts'] / k, 2), '鳴き防御': round(A['furo_kyoku'] / k - houju_rate, 4), '嶺上率': p(A['y_rinshan'], yn),
         '_役を判定できた和了': int(A['yaku_n']), '_和了': int(A['hora']),
     }
 
