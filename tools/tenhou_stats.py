@@ -103,8 +103,9 @@ def games(per: int):
     m = json.loads((ROOT / 'data/mortal-s42-miaib.json').read_text())
     for g in m['games'][:per]:
         yield 'Miai B', g['id'], dt.date.fromisoformat(g['d']), g['seat']
-    for g in games_miai(per, 14, 'Noob-bot')[:per]:
-        yield 'Noob-bot', g['id'], dt.date.fromisoformat(g['d']), g['p'].index('Noob-bot')
+    for name in ('Noob-bot', 'Tensei', 'Laoda', '我做了错饭'):
+        for g in games_miai(per, 30, name)[:per]:
+            yield name, g['id'], dt.date.fromisoformat(g['d']), g['p'].index(name)
     z = json.loads((ROOT / 'data/zero-test2.json').read_text())
     zi = z['names'].index('zero-test2')
     n = 0

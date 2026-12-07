@@ -232,7 +232,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .ts-card{background:var(--card);color:var(--ink);border:1px solid #e3dccb;border-radius:8px;padding:6px 8px}
 .ts-card.diff{border-color:#e0a24a;box-shadow:inset 3px 0 0 #e0a24a}
 .ts-card h3{font-size:14px;margin:0 0 4px;display:flex;justify-content:space-between;gap:6px}.ts-card h3 small{font-weight:400;color:var(--mute);font-size:11px}
-.ts-r{display:grid;grid-template-columns:58px 1fr 62px;gap:5px;align-items:center;font-size:12px;line-height:1.5}
+.ts-r{display:grid;grid-template-columns:64px 1fr 62px;gap:5px;align-items:center;font-size:12px;line-height:1.5}
 .ts-r .b{height:7px;background:#efe9da;border-radius:4px;overflow:hidden}.ts-r .b i{display:block;height:100%}
 .ts-r .v{text-align:right;font-variant-numeric:tabular-nums}.ts-r.me{font-weight:700}
 .ts-r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1001,16 +1001,16 @@ const mrReady=mrLoad();
     ['役',['一発率','染め率','三色率','断么率','全帯率','対子率','七対率','平和率']],['ドラ',['平均赤','平均裏','平均ドラ']],
     ['他',['鳴き防御','アガリ放銃差','アガリ放銃度差','局収支','嶺上率']]];
   const NUM=new Set(['流局平得','平順','安定段位','アガリ平得','副露アガリ平得','アガリ度','アガリ巡目','アガリ平均供託','放銃平得','放銃度','平均赤','平均裏','平均ドラ','アガリ放銃度差','局収支','平均槓']);
-  const COL={'Miai B':'#2c7a4b','Noob-bot':'#1d4c97','zero-test2':'#8a5cc2'};
-  const bots=['Miai B','Noob-bot','zero-test2'].filter(b=>D.bots[b]);
+  const COL={'Miai B':'#2c7a4b','Noob-bot':'#1d4c97','Tensei':'#d0802a','Laoda':'#b33a6b','我做了错饭':'#2a8f9a','zero-test2':'#8a5cc2'};
+  const bots=['Miai B','Noob-bot','Tensei','Laoda','我做了错饭','zero-test2'].filter(b=>D.bots[b]);
   const fmt=(k,v)=>v==null?'—':NUM.has(k)?(Math.abs(v)>=100?Math.round(v).toLocaleString():v.toFixed(k==='平順'||k.startsWith('平均')?3:2)):(v*100).toFixed(v<.01?2:1)+'%';
   const card=k=>{const rows=bots.map(b=>({n:b,v:k==='鳴き防御'&&D.bots[b][k]==null?D.bots[b]['副露率']-D.bots[b]['放銃率']:D.bots[b][k]}));
     const mx=Math.max(...rows.map(r=>Math.abs(r.v||0)))||1;
     const note=k==='回線切り率'?'<small>牌譜に記録なし</small>':'';
     return `<div class="ts-card"><h3>${esc(k)}${note}</h3>
-      ${rows.map(r=>`<div class="ts-r"><span class="n" style="color:${COL[r.n]}">${esc(r.n==='zero-test2'?'zero':r.n==='Noob-bot'?'Noob':r.n)}</span><span class="b"><i style="width:${Math.round(Math.abs(r.v||0)/mx*100)}%;background:${COL[r.n]}"></i></span><span class="v">${fmt(k,r.v)}</span></div>`).join('')}</div>`};
+      ${rows.map(r=>`<div class="ts-r"><span class="n" style="color:${COL[r.n]}">${esc(r.n==='zero-test2'?'zero':r.n==='Noob-bot'?'Noob':r.n==='我做了错饭'?'我做了…':r.n)}</span><span class="b"><i style="width:${Math.round(Math.abs(r.v||0)/mx*100)}%;background:${COL[r.n]}"></i></span><span class="v">${fmt(k,r.v)}</span></div>`).join('')}</div>`};
   const g=b=>D.bots[b];
-  box.innerHTML=`<div class="ts-head"><h2>天鳳ふうの成績表（参考にしているAI）</h2><span class="note" style="margin:0">集計日 ${esc((D.generated||'').slice(0,10))}</span></div>
+  box.innerHTML=`<div class="ts-head"><h2>天鳳ふうの成績表（参考にしているアカウント）</h2><span class="note" style="margin:0">集計日 ${esc((D.generated||'').slice(0,10))}</span></div>
     <p class="note">RiichiLab の牌譜（${bots.map(b=>`${esc(b)} ${g(b).games}半荘`).join('・')}）から、天鳳の成績サイトと同じ項目・並びで集計しました。</p>
     <div class="ts-legend">${bots.map(n=>`<span><i style="background:${COL[n]}"></i>${esc(n)}</span>`).join('')}</div>
     ${CATS.map(([c,ks])=>`<div class="ts-cat">${esc(c)}</div><div class="ts-grid">${ks.map(card).join('')}</div>`).join('')}
