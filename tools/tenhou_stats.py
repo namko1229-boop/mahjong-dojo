@@ -99,7 +99,7 @@ def yaku_names(hand: list[str], melds: list[dict], win: str, cfg: dict) -> tuple
     return [y.name.lower() for y in r.yaku], any(getattr(y, 'is_yakuman', False) for y in r.yaku)
 
 
-NAMES = ('Miai B', 'Noob-bot', 'Tensei', 'Laoda', '我做了错饭')
+NAMES = ['Miai B', 'Noob-bot', 'Tensei', 'Laoda', '我做了错饭', 'Nyckelfågeln']
 
 
 API = 'https://api.riichi.dev/api/v1'
@@ -400,9 +400,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--per', type=int, default=100000)
     ap.add_argument('--days', type=int, default=420)
+    ap.add_argument('--only', default='', help='カンマ区切り。指定したアカウントだけ集計して既存の結果に足す')
     args = ap.parse_args()
     S = defaultdict(lambda: defaultdict(float))
     from concurrent.futures import ThreadPoolExecutor
+    if args.only:
+        NAMES[:] = [n.strip() for n in args.only.split(',') if n.strip()]
     gl = games(args.per, args.days)
     with ThreadPoolExecutor(12) as ex:
         for (bot, gid, d, seat), ev in zip(gl, ex.map(lambda g: load(g[2], g[1]), gl)):
@@ -419,6 +422,11 @@ def main():
     for b, v in out['bots'].items():
         if b in DISC and DISC[b][0]:
             v['回線切り率'] = round(DISC[b][1] / DISC[b][0], 6)
+    if args.only:
+        old = json.loads((ROOT / 'data/tenhou-stats.json').read_text())
+        old['bots'].update(out['bots'])
+        old['generated'] = out['generated']
+        out = old
     (ROOT / 'data/tenhou-stats.json').write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
