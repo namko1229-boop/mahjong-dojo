@@ -1002,7 +1002,7 @@ const mrReady=mrLoad();
     ['他',['鳴き防御','アガリ放銃差','アガリ放銃度差','局収支','嶺上率']]];
   const NUM=new Set(['流局平得','平順','安定段位','アガリ平得','副露アガリ平得','アガリ度','アガリ巡目','アガリ平均供託','放銃平得','放銃度','平均赤','平均裏','平均ドラ','アガリ放銃度差','局収支','平均槓']);
   const COL={'Miai B':'#2c7a4b','Noob-bot':'#1d4c97','Tensei':'#d0802a','Laoda':'#b33a6b','我做了错饭':'#2a8f9a','zero-test2':'#8a5cc2'};
-  const bots=['Miai B','Noob-bot','Tensei','Laoda','我做了错饭','zero-test2'].filter(b=>D.bots[b]);
+  const bots=['Miai B','Noob-bot','Tensei','Laoda','我做了错饭'].filter(b=>D.bots[b]);
   const fmt=(k,v)=>v==null?'—':NUM.has(k)?(Math.abs(v)>=100?Math.round(v).toLocaleString():v.toFixed(k==='平順'||k.startsWith('平均')?3:2)):(v*100).toFixed(v<.01?2:1)+'%';
   const card=k=>{const rows=bots.map(b=>({n:b,v:k==='鳴き防御'&&D.bots[b][k]==null?D.bots[b]['副露率']-D.bots[b]['放銃率']:D.bots[b][k]}));
     const mx=Math.max(...rows.map(r=>Math.abs(r.v||0)))||1;

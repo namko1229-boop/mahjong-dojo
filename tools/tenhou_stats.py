@@ -15,7 +15,6 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mortal_review import games_miai  # noqa: E402
 from player_stats import load  # noqa: E402
 
 from mahjong.hand_calculating.hand import HandCalculator  # noqa: E402
@@ -99,22 +98,34 @@ def yaku_names(hand: list[str], melds: list[dict], win: str, cfg: dict) -> tuple
     return [y.name.lower() for y in r.yaku], any(getattr(y, 'is_yakuman', False) for y in r.yaku)
 
 
-def games(per: int):
-    m = json.loads((ROOT / 'data/mortal-s42-miaib.json').read_text())
-    for g in m['games'][:per]:
-        yield 'Miai B', g['id'], dt.date.fromisoformat(g['d']), g['seat']
-    for name in ('Noob-bot', 'Tensei', 'Laoda', '我做了错饭'):
-        for g in games_miai(per, 30, name)[:per]:
-            yield name, g['id'], dt.date.fromisoformat(g['d']), g['p'].index(name)
-    z = json.loads((ROOT / 'data/zero-test2.json').read_text())
-    zi = z['names'].index('zero-test2')
-    n = 0
-    for row in z['rows']:
-        gid, ts, ps = row.split('|')[:3]
-        seats = [int(x) for x in ps.split(',')]
-        if zi in seats and n < per:
-            n += 1
-            yield 'zero-test2', gid, dt.date(int(ts[:4]), int(ts[4:6]), int(ts[6:8])), seats.index(zi)
+NAMES = ('Miai B', 'Noob-bot', 'Tensei', 'Laoda', '我做了错饭')
+
+
+def games(per: int, days: int):
+    """名前表を新しい日から順に読み、各アカウントの対局を per 局ずつ集める。"""
+    from mortal_review import fetch, NAMES_URL
+    from concurrent.futures import ThreadPoolExecutor
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+    found = {n: [] for n in NAMES}
+    dates = [(today - dt.timedelta(days=b)).isoformat() for b in range(days)]
+    with ThreadPoolExecutor(8) as ex:
+        for k in range(0, len(dates), 8):
+            chunk = dates[k:k + 8]
+            for d, raw in zip(chunk, ex.map(lambda d: fetch(NAMES_URL.format(date=d)), chunk)):
+                if not raw:
+                    continue
+                for gid, v in json.loads(raw).items():
+                    ps = v.split('|')
+                    if len(ps) != 4:
+                        continue
+                    for n in NAMES:
+                        if n in ps and len(found[n]) < per:
+                            found[n].append((n, gid, dt.date.fromisoformat(d), ps.index(n)))
+            if all(len(v) >= per for v in found.values()):
+                break
+    for n in NAMES:
+        print(n, len(found[n]), '局を見つけた', flush=True)
+    return [g for n in NAMES for g in found[n]]
 
 
 def rank_of(scores, seat):
@@ -336,19 +347,22 @@ def summarize(A):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--per', type=int, default=300)
+    ap.add_argument('--per', type=int, default=2000)
+    ap.add_argument('--days', type=int, default=150)
     args = ap.parse_args()
     S = defaultdict(lambda: defaultdict(float))
-    for bot, gid, d, seat in games(args.per):
-        ev = load(d, gid)
-        if not ev:
-            continue
-        try:
-            analyze(S[bot], ev, seat)
-        except Exception as ex:
-            print('[skip]', bot, gid, ex, flush=True)
-        if S[bot]['games'] % 50 == 0:
-            print(bot, int(S[bot]['games']), flush=True)
+    from concurrent.futures import ThreadPoolExecutor
+    gl = games(args.per, args.days)
+    with ThreadPoolExecutor(12) as ex:
+        for (bot, gid, d, seat), ev in zip(gl, ex.map(lambda g: load(g[2], g[1]), gl)):
+            if not ev:
+                continue
+            try:
+                analyze(S[bot], ev, seat)
+            except Exception as e:
+                print('[skip]', bot, gid, e, flush=True)
+            if S[bot]['games'] % 200 == 0:
+                print(bot, int(S[bot]['games']), flush=True)
     out = {'generated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
            'bots': {b: summarize(A) for b, A in S.items()}}
     (ROOT / 'data/tenhou-stats.json').write_text(json.dumps(out, ensure_ascii=False, indent=1))
