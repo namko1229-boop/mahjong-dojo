@@ -5,8 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in "/games/__data.json" "/bots/553/__data.json" "/games/__data.json?bot=553" "/games/__data.json?bot_id=553&page=2"; do
-            echo "=== $u"; curl -sL "https://riichi.dev$u" | head -c 1500; echo
-          done
-          curl -sL https://riichi.dev/_app/immutable/entry/app.CD_VDPhY.js | grep -oE '\.\./nodes/[0-9]+\.[A-Za-z0-9_-]+\.js' | sort -u > n.txt; cat n.txt
-          for n in $(cat n.txt); do f=${n#../}; curl -sL "https://riichi.dev/_app/immutable/$f" | grep -oE 'fetch\([^)]{0,120}\)|[`"][^`"]{0,30}(api|/games|/bots)[^`"]{0,80}[`"]|searchParams\.[a-z]+\("[a-z_]+"' | sort -u | head -20 | sed "s|^|$f: |"; done
+          curl -sL https://riichi.dev/_app/immutable/entry/app.CD_VDPhY.js | grep -oE '\.\./(nodes|chunks)/[A-Za-z0-9._-]+\.js' | sort -u > n.txt
+          for n in $(cat n.txt); do f=${n#../}; curl -sL "https://riichi.dev/_app/immutable/$f" > x.js
+            for c in $(grep -oE '\./[A-Za-z0-9_-]+\.js' x.js | sort -u); do curl -sL "https://riichi.dev/_app/immutable/chunks/${c#./}" >> x.js; done
+            grep -oE '.{0,40}(/api/v1|/v1/)[^`"]{0,90}' x.js | sort -u | head -40 | sed "s|^|$f: |"; done | sort -u
+          for u in "/api/v1/bots/553" "/api/v1/bots/553/games?limit=5" "/api/v1/games?bot_id=553&limit=5" "/api/v1/games?limit=3"; do echo "=== $u"; curl -sL "https://api.riichi.dev$u" | head -c 700; echo; done
