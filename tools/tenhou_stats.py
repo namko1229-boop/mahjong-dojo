@@ -124,6 +124,19 @@ def bot_id(name: str):
         for b in items:
             if b.get('name') == name:
                 return b['id']
+    # 名前表から対局を1つ見つけ、その対局の参加者からIDを取る
+    from mortal_review import fetch, NAMES_URL
+    today = dt.date.today()
+    for b in range(0, 120):
+        raw = fetch(NAMES_URL.format(date=(today - dt.timedelta(days=b)).isoformat()))
+        if not raw:
+            continue
+        for gid, v in json.loads(raw).items():
+            if name in v.split('|'):
+                g = api(f'/games/{gid}') or {}
+                for p in g.get('players', []):
+                    if p.get('bot_name') == name:
+                        return p['bot_id']
     # 最近の対局から名前で探す
     for off in range(0, 3000, 100):
         d = api(f'/games?limit=100&offset={off}') or []
@@ -146,10 +159,12 @@ def games(per: int, days: int):
             print(n, 'のIDが見つからない', flush=True)
             continue
         got = []
-        for off in range(0, per + 200, 100):
+        off = 0
+        while len(got) < per:
             d = api(f'/bots/{bid}/games?limit=100&offset={off}')
             if not d or not d.get('games'):
                 break
+            off += len(d['games'])
             for g in d['games']:
                 if g.get('game_type') != 'ranked' or g.get('player_count') != 4 or len(got) >= per:
                     continue
