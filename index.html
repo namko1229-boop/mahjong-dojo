@@ -225,6 +225,17 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .rv-cand .lab{display:flex;gap:4px;align-items:center}
 .rv-tags{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;color:var(--mute);margin-top:4px}
 .rv-tags span{background:var(--bg);border-radius:6px;padding:1px 6px}
+.ts-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:18px 0 6px}.ts-head h2{margin:0}
+.ts-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:4px 0 8px}.ts-legend span{display:flex;align-items:center;gap:4px}.ts-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.ts-cat{background:linear-gradient(90deg,#fff9c4,#fff176,#fff9c4);color:#5b4b00;text-align:center;font-weight:700;font-size:14px;border-radius:6px;padding:2px 0;margin:10px 0 6px}
+.ts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.ts-card{background:var(--card);color:var(--ink);border:1px solid #e3dccb;border-radius:8px;padding:6px 8px}
+.ts-card.diff{border-color:#e0a24a;box-shadow:inset 3px 0 0 #e0a24a}
+.ts-card h3{font-size:14px;margin:0 0 4px;display:flex;justify-content:space-between;gap:6px}.ts-card h3 small{font-weight:400;color:var(--mute);font-size:11px}
+.ts-r{display:grid;grid-template-columns:58px 1fr 62px;gap:5px;align-items:center;font-size:12px;line-height:1.5}
+.ts-r .b{height:7px;background:#efe9da;border-radius:4px;overflow:hidden}.ts-r .b i{display:block;height:100%}
+.ts-r .v{text-align:right;font-variant-numeric:tabular-nums}.ts-r.me{font-weight:700}
+.ts-r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nz-games{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .nz-g{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;width:100%;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:9px 12px;font-size:14px}
 .nz-g:hover{border-color:#2c7a4b}.nz-g.on{border-color:#2c7a4b;background:#eef6ef}.nz-g:focus-visible{outline:3px solid #f6d36b}
@@ -361,6 +372,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
     </div>
     <p class="note" id="styleSt">Miai B と Noob-bot は直近7日の対局から、zero-test2 は全261局（2026年7月29〜31日）から、新しい順に取ります。</p>
   </div>
+  <div id="tsBox"></div>
   <div id="styleOut"></div>
 </section>
 
@@ -976,6 +988,42 @@ const mrReady=mrLoad();
     <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">リーチできる聴牌でリーチした割合（AI／Mortal-S42）</caption><thead><tr><th></th>${TB.map(x=>`<th>${x}巡目</th>`).join('')}</tr></thead><tbody><tr><td>リーチ</td>${riRow}</tr></tbody></table>
     <table class="mr"><caption style="text-align:left;font-size:13px;color:var(--mute)">他家の打牌に鳴けるとき、鳴いた割合</caption><thead><tr><th>場面</th><th>回数</th><th>AI</th><th>Mortal-S42</th></tr></thead><tbody>${callRows}</tbody></table>`};
   box.innerHTML=`<details><summary>集計表を見る（${Object.keys(d.tables).join('・')}）</summary>${Object.keys(d.tables).map(sec).join('')}<p class="note">表のマスにポインターを合わせると、その場面の回数が出ます。集計日：${esc((d.generated||'').slice(0,10))}</p></details>`;
+})();
+
+
+/* ===== ③ 天鳳ふうの成績表（AIと自分） ===== */
+(async function(){
+  const box=$('#tsBox');if(!box)return;
+  let D;try{D=await (await fetch('data/tenhou-stats.json')).json()}catch(e){return}
+  const ME={副露率:[.3374,'下位42%'],飛び率:[.061742,'下位40%'],流局平得:[-161.22,'上位44%'],流聴率:[.4333,'上位28%'],
+    トップ率:[.2734,'上位7%'],ラス率:[.2238,'下位3%'],連対率:[.5458,'上位2%'],AL逆転率:[.2040,'上位48%'],AL逆転され率:[.2470,'下位48%'],平順:[2.4046,'下位1%'],安定段位:[8.9803,'上位3%'],
+    アガリ率:[.2251,'上位8%'],アガリ平得:[6462,'上位22%'],副露アガリ平得:[4938,'上位27%'],アガリ度:[1455,'上位3%'],アガリ巡目:[10.83,'上位21%'],役満率:[.001386,'上位22%'],ツモ率:[.4037,'上位44%'],ダマ率:[.0952,'下位6%'],アガリ平均供託:[1014,'上位19%'],
+    リーチ率:[.2074,'上位5%'],リーチ先制率:[.8450,'上位37%'],リーチ成功率:[.4788,'下位8%'],
+    放銃率:[.1203,'下位25%'],放銃平得:[5493,'上位2%'],放銃度:[661,'上位43%'],
+    一発率:[.1711,'下位10%'],染め率:[.0536,'上位31%'],三色率:[.0370,'下位47%'],断么率:[.2240,'下位44%'],全帯率:[.0102,'下位31%'],対子率:[.0393,'下位27%'],七対率:[.0268,'上位50%'],平和率:[.1829,'下位19%'],
+    平均赤:[.5048,'下位46%'],平均裏:[.4310,'上位23%'],平均ドラ:[1.2670,'上位24%'],
+    アガリ放銃差:[.1048,'上位4%'],アガリ放銃度差:[794,'上位3%'],局収支:[98.16,'上位4%'],嶺上率:[.0114,'下位4%']};
+  const CATS=[['基本',['副露率','飛び率','流局平得','流聴率']],['順位',['トップ率','ラス率','連対率','AL逆転率','AL逆転され率','平順','安定段位']],
+    ['アガリ',['アガリ率','アガリ平得','副露アガリ平得','アガリ度','アガリ巡目','役満率','ツモ率','ダマ率','アガリ平均供託']],
+    ['リーチ',['リーチ率','リーチ先制率','リーチ成功率']],['放銃',['放銃率','放銃平得','放銃度']],
+    ['役',['一発率','染め率','三色率','断么率','全帯率','対子率','七対率','平和率']],['ドラ',['平均赤','平均裏','平均ドラ']],
+    ['他',['アガリ放銃差','アガリ放銃度差','局収支','嶺上率']]];
+  const NUM=new Set(['流局平得','平順','安定段位','アガリ平得','副露アガリ平得','アガリ度','アガリ巡目','アガリ平均供託','放銃平得','放銃度','平均赤','平均裏','平均ドラ','アガリ放銃度差','局収支']);
+  const COL={'Miai B':'#2c7a4b','Noob-bot':'#1d4c97','zero-test2':'#8a5cc2','あなた':'#c62f38'};
+  const bots=['Miai B','Noob-bot','zero-test2'].filter(b=>D.bots[b]);
+  const fmt=(k,v)=>v==null?'—':NUM.has(k)?(Math.abs(v)>=100?Math.round(v).toLocaleString():v.toFixed(k==='平順'||k.startsWith('平均')?3:2)):(v*100).toFixed(v<.01?2:1)+'%';
+  const card=k=>{const rows=[...bots.map(b=>({n:b,v:D.bots[b][k]})),{n:'あなた',v:ME[k]?ME[k][0]:null,me:1}];
+    const mx=Math.max(...rows.map(r=>Math.abs(r.v||0)))||1;
+    const ai=bots.map(b=>D.bots[b][k]).filter(v=>v!=null);const avg=ai.reduce((a,b)=>a+b,0)/(ai.length||1);
+    const mv=ME[k]?ME[k][0]:null;const diff=mv!=null&&avg&&Math.abs(mv-avg)/Math.abs(avg)>.2;
+    return `<div class="ts-card ${diff?'diff':''}" ${diff?'title="あなたの値がAIの平均から2割以上離れています"':''}><h3>${esc(k)}${ME[k]?`<small>あなた：天鳳${esc(ME[k][1])}</small>`:''}</h3>
+      ${rows.map(r=>`<div class="ts-r ${r.me?'me':''}"><span class="n" style="color:${COL[r.n]}">${esc(r.n==='zero-test2'?'zero':r.n==='Noob-bot'?'Noob':r.n)}</span><span class="b"><i style="width:${Math.round(Math.abs(r.v||0)/mx*100)}%;background:${COL[r.n]}"></i></span><span class="v">${fmt(k,r.v)}</span></div>`).join('')}</div>`};
+  const g=b=>D.bots[b];
+  box.innerHTML=`<div class="ts-head"><h2>天鳳ふうの成績表（AIとあなた）</h2><span class="note" style="margin:0">集計日 ${esc((D.generated||'').slice(0,10))}</span></div>
+    <p class="note">RiichiLab の牌譜（${bots.map(b=>`${esc(b)} ${g(b).games}半荘`).join('・')}）から、天鳳の成績サイトと同じ並びで集計しました。「あなた」は送ってもらった天鳳の成績の画像の値です。あなたの値がAIの平均から2割以上離れている項目は、左側に橙の線を引いています。</p>
+    <div class="ts-legend">${[...bots,'あなた'].map(n=>`<span><i style="background:${COL[n]}"></i>${esc(n)}</span>`).join('')}</div>
+    ${CATS.map(([c,ks])=>`<div class="ts-cat">${esc(c)}</div><div class="ts-grid">${ks.map(card).join('')}</div>`).join('')}
+    <details style="margin-top:8px"><summary class="note">集計のしかた</summary><p class="note">率は「局あたり」（副露・アガリ・放銃・リーチ）、「半荘あたり」（順位・飛び）、「和了あたり」（ツモ・ダマ・役・ドラ・赤）、「リーチ和了あたり」（一発・裏）です。平均ドラは表ドラ・赤・裏をすべて合わせた和了1回あたりの枚数です。嶺上率は和了のうち嶺上開花の割合として出していますが、天鳳の成績サイトとは定義が違うかもしれません。アガリ平得は本場・供託を除いた点数で、供託と本場の分はアガリ平均供託に分けています。安定段位は天鳳の鳳凰卓（東南戦）の式（(6×トップ率＋3×2着率)÷ラス率−2）です。AL逆転率はオーラス開始時に2〜4位だった半荘で順位を上げた割合、AL逆転され率は1〜3位だった半荘で順位を下げた割合です。役は和了の形から判定しているため、天鳳の集計と少しずれることがあります。回線切り率・平均横・鳴き防御は、牌譜から同じ定義で出せないため省いています。</p></details>`;
 })();
 
 /* ===== ⑤ 悪手の復習カード ===== */
