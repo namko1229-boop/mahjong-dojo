@@ -348,7 +348,7 @@ def summarize(A):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--per', type=int, default=2000)
-    ap.add_argument('--days', type=int, default=150)
+    ap.add_argument('--days', type=int, default=420)
     args = ap.parse_args()
     S = defaultdict(lambda: defaultdict(float))
     from concurrent.futures import ThreadPoolExecutor
