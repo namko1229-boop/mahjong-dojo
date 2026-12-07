@@ -1,0 +1,16 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -x
+          curl -sL https://riichi.dev/ -o i.html; head -c 1500 i.html; echo
+          for s in $(grep -oE '(src|href)="[^"]+\.js"' i.html | sed -E 's/.*="([^"]+)"/\1/'); do
+            u=$s; case $u in http*) ;; *) u="https://riichi.dev$u";; esac
+            curl -sL "$u" | grep -oE '"/?api/[^"]{0,80}"|`/?api/[^`]{0,80}`|https://[a-z.]*riichi[a-z.]*/[^"`]{0,60}' | sort -u | head -80
+          done
+          curl -s https://riichi.dev/api/bots/553 | head -c 800; echo
+          curl -s "https://riichi.dev/api/bots/553/games" | head -c 800; echo
+          curl -s "https://riichi.dev/api/games?bot_id=553" | head -c 800; echo
