@@ -166,7 +166,7 @@ def games(per: int, days: int):
                 break
             off += len(d['games'])
             for g in d['games']:
-                if g.get('game_type') != 'ranked' or g.get('player_count') != 4 or len(got) >= per:
+                if g.get('player_count') != 4 or len(got) >= per:
                     continue
                 got.append((n, g['game_id'], dt.date.fromisoformat(g['played_at'][:10]), g['seat']))
                 DISC.setdefault(n, [0, 0])
@@ -398,7 +398,7 @@ def summarize(A):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--per', type=int, default=2000)
+    ap.add_argument('--per', type=int, default=100000)
     ap.add_argument('--days', type=int, default=420)
     args = ap.parse_args()
     S = defaultdict(lambda: defaultdict(float))
