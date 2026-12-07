@@ -2,11 +2,10 @@ name: 天鳳ふうの成績表を集計
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/tenhou_stats.py'
-      - '.github/workflows/tenhou-stats.yml'
+    inputs:
+      only:
+        description: 'only these accounts (comma separated), empty = all'
+        default: ''
 
 permissions:
   contents: write
@@ -27,7 +26,7 @@ jobs:
       - name: Install
         run: pip install "mahjong>=1.2,<2"
       - name: Summarize
-        run: python tools/tenhou_stats.py
+        run: python tools/tenhou_stats.py --only "${{ github.event.inputs.only }}"
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"
