@@ -5,15 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sL https://riichi.dev/ -o i.html
-          grep -oE '/[A-Za-z0-9_./-]+\.js' i.html | sort -u
-          for s in $(grep -oE '/[A-Za-z0-9_./-]+\.js' i.html | sort -u); do
-            curl -sL "https://riichi.dev$s" -o m.js
-            echo "== $s $(wc -c < m.js)"
-            grep -oE 'https?://[A-Za-z0-9.-]+(/[A-Za-z0-9_./{}$-]*)?' m.js | sort -u | head -40
-            grep -oE '["`]/(api|v1|bots|games|players)[^"`]{0,80}["`]' m.js | sort -u | head -60
-            for c in $(grep -oE '"\./[A-Za-z0-9_.-]+\.js"|"/assets/[A-Za-z0-9_.-]+\.js"' m.js | tr -d '"' | sort -u | head -40); do
-              u=$c; case $u in ./*) u="/assets/${u#./}";; esac
-              curl -sL "https://riichi.dev$u" | grep -oE 'https?://[A-Za-z0-9.-]+(/[A-Za-z0-9_./{}$-]*)?|["`]/(api|v1|bots|games|players)[^"`]{0,80}["`]|[`"][^`"]{0,40}/games[^`"]{0,60}[`"]' | sort -u | head -30
-            done
+          for u in "/games/__data.json" "/bots/553/__data.json" "/games/__data.json?bot=553" "/games/__data.json?bot_id=553&page=2"; do
+            echo "=== $u"; curl -sL "https://riichi.dev$u" | head -c 1500; echo
           done
+          curl -sL https://riichi.dev/_app/immutable/entry/app.CD_VDPhY.js | grep -oE '\.\./nodes/[0-9]+\.[A-Za-z0-9_-]+\.js' | sort -u > n.txt; cat n.txt
+          for n in $(cat n.txt); do f=${n#../}; curl -sL "https://riichi.dev/_app/immutable/$f" | grep -oE 'fetch\([^)]{0,120}\)|[`"][^`"]{0,30}(api|/games|/bots)[^`"]{0,80}[`"]|searchParams\.[a-z]+\("[a-z_]+"' | sort -u | head -20 | sed "s|^|$f: |"; done
