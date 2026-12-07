@@ -11,6 +11,7 @@ import datetime as dt
 import json
 import sys
 import traceback
+import urllib.parse
 from collections import defaultdict
 from pathlib import Path
 
@@ -101,31 +102,66 @@ def yaku_names(hand: list[str], melds: list[dict], win: str, cfg: dict) -> tuple
 NAMES = ('Miai B', 'Noob-bot', 'Tensei', 'Laoda', '我做了错饭')
 
 
+API = 'https://api.riichi.dev/api/v1'
+KNOWN_IDS = {'Miai B': 553, 'Noob-bot': 322, 'Tensei': 552}
+
+
+def api(path: str):
+    from mortal_review import fetch
+    raw = fetch(API + path)
+    if not raw:
+        return None
+    j = json.loads(raw)
+    return j.get('data') if j.get('ok') else None
+
+
+def bot_id(name: str):
+    if name in KNOWN_IDS:
+        return KNOWN_IDS[name]
+    for q in (f'/bots?search={urllib.parse.quote(name)}', '/bots?limit=2000', '/bots'):
+        d = api(q)
+        items = d if isinstance(d, list) else (d or {}).get('bots') or (d or {}).get('items') or []
+        for b in items:
+            if b.get('name') == name:
+                return b['id']
+    # 最近の対局から名前で探す
+    for off in range(0, 3000, 100):
+        d = api(f'/games?limit=100&offset={off}') or []
+        for g in d:
+            for p in g.get('players', []):
+                if p.get('bot_name') == name:
+                    return p['bot_id']
+    return None
+
+
+DISC = {}
+
+
 def games(per: int, days: int):
-    """名前表を新しい日から順に読み、各アカウントの対局を per 局ずつ集める。"""
-    from mortal_review import fetch, NAMES_URL
-    from concurrent.futures import ThreadPoolExecutor
-    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-    found = {n: [] for n in NAMES}
-    dates = [(today - dt.timedelta(days=b)).isoformat() for b in range(days)]
-    with ThreadPoolExecutor(8) as ex:
-        for k in range(0, len(dates), 8):
-            chunk = dates[k:k + 8]
-            for d, raw in zip(chunk, ex.map(lambda d: fetch(NAMES_URL.format(date=d)), chunk)):
-                if not raw:
-                    continue
-                for gid, v in json.loads(raw).items():
-                    ps = v.split('|')
-                    if len(ps) != 4:
-                        continue
-                    for n in NAMES:
-                        if n in ps and len(found[n]) < per:
-                            found[n].append((n, gid, dt.date.fromisoformat(d), ps.index(n)))
-            if all(len(v) >= per for v in found.values()):
-                break
+    """RiichiLab の API から、各アカウントの新しい順の対局を per 局ずつ集める。"""
+    out = []
     for n in NAMES:
-        print(n, len(found[n]), '局を見つけた', flush=True)
-    return [g for n in NAMES for g in found[n]]
+        bid = bot_id(n)
+        if bid is None:
+            print(n, 'のIDが見つからない', flush=True)
+            continue
+        got = []
+        for off in range(0, per + 200, 100):
+            d = api(f'/bots/{bid}/games?limit=100&offset={off}')
+            if not d or not d.get('games'):
+                break
+            for g in d['games']:
+                if g.get('game_type') != 'ranked' or g.get('player_count') != 4 or len(got) >= per:
+                    continue
+                got.append((n, g['game_id'], dt.date.fromisoformat(g['played_at'][:10]), g['seat']))
+                DISC.setdefault(n, [0, 0])
+                DISC[n][0] += 1
+                DISC[n][1] += int(bool(g.get('is_disconnected')))
+            if len(got) >= per:
+                break
+        print(n, f'id={bid}', len(got), '局を見つけた', flush=True)
+        out += got
+    return out
 
 
 def rank_of(scores, seat):
@@ -365,6 +401,9 @@ def main():
                 print(bot, int(S[bot]['games']), flush=True)
     out = {'generated': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),
            'bots': {b: summarize(A) for b, A in S.items()}}
+    for b, v in out['bots'].items():
+        if b in DISC and DISC[b][0]:
+            v['回線切り率'] = round(DISC[b][1] / DISC[b][0], 6)
     (ROOT / 'data/tenhou-stats.json').write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps(out, ensure_ascii=False, indent=1))
 

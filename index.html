@@ -1006,15 +1006,15 @@ const mrReady=mrLoad();
   const fmt=(k,v)=>v==null?'—':NUM.has(k)?(Math.abs(v)>=100?Math.round(v).toLocaleString():v.toFixed(k==='平順'||k.startsWith('平均')?3:2)):(v*100).toFixed(v<.01?2:1)+'%';
   const card=k=>{const rows=bots.map(b=>({n:b,v:k==='鳴き防御'&&D.bots[b][k]==null?D.bots[b]['副露率']-D.bots[b]['放銃率']:D.bots[b][k]}));
     const mx=Math.max(...rows.map(r=>Math.abs(r.v||0)))||1;
-    const note=k==='回線切り率'?'<small>牌譜に記録なし</small>':'';
+    const note='';
     return `<div class="ts-card"><h3>${esc(k)}${note}</h3>
       ${rows.map(r=>`<div class="ts-r"><span class="n" style="color:${COL[r.n]}">${esc(r.n==='zero-test2'?'zero':r.n==='Noob-bot'?'Noob':r.n==='我做了错饭'?'我做了…':r.n)}</span><span class="b"><i style="width:${Math.round(Math.abs(r.v||0)/mx*100)}%;background:${COL[r.n]}"></i></span><span class="v">${fmt(k,r.v)}</span></div>`).join('')}</div>`};
   const g=b=>D.bots[b];
   box.innerHTML=`<div class="ts-head"><h2>天鳳ふうの成績表（参考にしているアカウント）</h2><span class="note" style="margin:0">集計日 ${esc((D.generated||'').slice(0,10))}</span></div>
-    <p class="note">RiichiLab の牌譜（${bots.map(b=>`${esc(b)} ${g(b).games}半荘`).join('・')}）から、天鳳の成績サイトと同じ項目・並びで集計しました。</p>
+    <p class="note">RiichiLab の各アカウントの最新の対局（${bots.map(b=>`${esc(b)} ${g(b).games}半荘`).join('・')}）から、天鳳の成績サイトと同じ項目・並びで集計しました。</p>
     <div class="ts-legend">${bots.map(n=>`<span><i style="background:${COL[n]}"></i>${esc(n)}</span>`).join('')}</div>
     ${CATS.map(([c,ks])=>`<div class="ts-cat">${esc(c)}</div><div class="ts-grid">${ks.map(card).join('')}</div>`).join('')}
-    <details style="margin-top:8px"><summary class="note">集計のしかた</summary><p class="note">率は「局あたり」（副露・アガリ・放銃・リーチ）、「半荘あたり」（順位・飛び）、「和了あたり」（ツモ・ダマ・役・ドラ・赤）、「リーチ和了あたり」（一発・裏）です。平均ドラは表ドラ・赤・裏をすべて合わせた和了1回あたりの枚数です。嶺上率は和了のうち嶺上開花の割合として出していますが、天鳳の成績サイトとは定義が違うかもしれません。アガリ平得は本場・供託を除いた点数で、供託と本場の分はアガリ平均供託に分けています。安定段位は天鳳の鳳凰卓（東南戦）の式（(6×トップ率＋3×2着率)÷ラス率−2）です。AL逆転率はオーラス開始時に2〜4位だった半荘で順位を上げた割合、AL逆転され率は1〜3位だった半荘で順位を下げた割合です。役は和了の形から判定しているため、天鳳の集計と少しずれることがあります。鳴き防御は副露率−放銃率、平均槓は1局あたりのカンの回数です。回線切りは牌譜に記録が残らない（AIは切断しない）ため0としています。</p></details>`;
+    <details style="margin-top:8px"><summary class="note">集計のしかた</summary><p class="note">率は「局あたり」（副露・アガリ・放銃・リーチ）、「半荘あたり」（順位・飛び）、「和了あたり」（ツモ・ダマ・役・ドラ・赤）、「リーチ和了あたり」（一発・裏）です。平均ドラは表ドラ・赤・裏をすべて合わせた和了1回あたりの枚数です。嶺上率は和了のうち嶺上開花の割合として出していますが、天鳳の成績サイトとは定義が違うかもしれません。アガリ平得は本場・供託を除いた点数で、供託と本場の分はアガリ平均供託に分けています。安定段位は天鳳の鳳凰卓（東南戦）の式（(6×トップ率＋3×2着率)÷ラス率−2）です。AL逆転率はオーラス開始時に2〜4位だった半荘で順位を上げた割合、AL逆転され率は1〜3位だった半荘で順位を下げた割合です。役は和了の形から判定しているため、天鳳の集計と少しずれることがあります。鳴き防御は副露率−放銃率、平均槓は1局あたりのカンの回数です。回線切り率は RiichiLab の対局記録にある切断の印から数えています。</p></details>`;
 })();
 
 /* ===== ⑤ 悪手の復習カード ===== */
