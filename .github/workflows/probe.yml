@@ -8,7 +8,7 @@ jobs:
           python3 - <<'P'
           import json, urllib.request, collections
           def api(p):
-              return json.load(urllib.request.urlopen('https://api.riichi.dev/api/v1'+p, timeout=30))['data']
+              return json.load(urllib.request.urlopen(urllib.request.Request('https://api.riichi.dev/api/v1'+p, headers={'User-Agent':'Mozilla/5.0 mahjong-dojo'}), timeout=30))['data']
           b = api('/bots/322'); print({k: b[k] for k in b if k in ('name','total_games','created_at','rating')})
           tot = b.get('total_games') or 5800
           for label, off in (('oldest', max(0, tot-300)), ('mid', tot//2), ('newest', 0)):
@@ -24,6 +24,6 @@ jobs:
           P
           python3 - <<'P'
           import json, urllib.request
-          d = json.load(urllib.request.urlopen('https://api.riichi.dev/api/v1/bots/322/games?limit=1&offset=5700'))
+          d = json.load(urllib.request.urlopen(urllib.request.Request('https://api.riichi.dev/api/v1/bots/322/games?limit=1&offset=5700', headers={'User-Agent':'Mozilla/5.0'})))
           print(json.dumps(d)[:1500])
           P
