@@ -1,0 +1,42 @@
+name: 指定したAIの癖を集計（第1〜3弾）
+
+on:
+  workflow_dispatch:
+    inputs:
+      bot:
+        description: 'AIの名前'
+        required: true
+      slug:
+        description: 'ファイル名に使う英字'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-rules-${{ github.event.inputs.slug }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Summarize
+        run: |
+          python tools/miai_rules.py --bot "${{ github.event.inputs.bot }}" --src "data/mortal-s42-${{ github.event.inputs.slug }}.json" --out "data/${{ github.event.inputs.slug }}-rules.json"
+          python tools/miai_rules2.py --bot "${{ github.event.inputs.bot }}" --src "data/mortal-s42-${{ github.event.inputs.slug }}.json" --out "data/${{ github.event.inputs.slug }}-rules2.json"
+          python tools/miai_rules3.py --bot "${{ github.event.inputs.bot }}" --src "data/mortal-s42-${{ github.event.inputs.slug }}.json" --out "data/${{ github.event.inputs.slug }}-rules3.json"
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add "data/${{ github.event.inputs.slug }}-rules"*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "${{ github.event.inputs.bot }} の癖の集計を更新"
+          git pull --rebase
+          git push
