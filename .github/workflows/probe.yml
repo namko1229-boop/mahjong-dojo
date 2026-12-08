@@ -5,13 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sL "https://neji-ai.spark-fly.net/?lang=ja" -o i.html; wc -c i.html
-          grep -oE '(src|href)="[^"]+"' i.html | sort -u | head -40
-          grep -oE '/api/[A-Za-z0-9_/-]+' i.html | sort -u
-          for s in $(grep -oE 'src="[^"]+\.js[^"]*"' i.html | sed -E 's/src="([^"]+)"/\1/'); do
-            case $s in http*) u=$s;; /*) u="https://neji-ai.spark-fly.net$s";; *) u="https://neji-ai.spark-fly.net/$s";; esac
-            echo "== $u"; curl -sL "$u" -o m.js; wc -c m.js
-            grep -oE '.{0,60}(/api/|fetch\(|Authorization|token|review)[^;]{0,100}' m.js | sort -u | head -40
-          done
-          echo "== inline"; grep -oE '.{0,80}(fetch\(|/api/|token)[^<]{0,120}' i.html | head -30
-          curl -s -i -X OPTIONS https://neji-ai.spark-fly.net/api/replay -H "Origin: https://namko1229-boop.github.io" -H "Access-Control-Request-Method: POST" | head -20
+          for p in landing/app.js api/app.js api/ shared/language.js; do echo "== $p"; curl -sL "https://neji-ai.spark-fly.net/$p" -o m.js; wc -c m.js; grep -oE '.{0,80}(fetch\(|/api/[a-z_/]+|token|Authorization|critic|grade|annotation)[^;]{0,120}' m.js | sort -u | head -40; done
+          curl -sL "https://neji-ai.spark-fly.net/api/" | grep -oE '.{0,80}(fetch\(|/api/|token)[^<]{0,160}' | head -30
+          echo "== bot 408"; curl -s https://api.riichi.dev/api/v1/bots/408 | head -c 1500; echo
