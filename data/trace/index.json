@@ -45,6 +45,48 @@
   },
   {
    "bot": "Miai B",
+   "id": "0301dcf7-30d0-4137-9eb8-1f219559faf9",
+   "d": "2026-12-04",
+   "p": [
+    "Miai B",
+    "RLActor-225",
+    "Aquamarine",
+    "kurokomasaki"
+   ],
+   "seat": 0,
+   "place": 2,
+   "scores": [
+    22400,
+    9400,
+    17200,
+    51000
+   ],
+   "file": "data/trace/0301dcf7-30d0-4137-9eb8-1f219559faf9.json",
+   "n": 195
+  },
+  {
+   "bot": "Miai B",
+   "id": "0577f4b0-fe45-4960-a27d-1e2440ef19a9",
+   "d": "2026-12-04",
+   "p": [
+    "ReBeL",
+    "Dr.Atozuke",
+    "Miai B",
+    "YomiYori"
+   ],
+   "seat": 2,
+   "place": 3,
+   "scores": [
+    29600,
+    17200,
+    23000,
+    31200
+   ],
+   "file": "data/trace/0577f4b0-fe45-4960-a27d-1e2440ef19a9.json",
+   "n": 189
+  },
+  {
+   "bot": "Miai B",
    "id": "015c3951-0c7d-4637-8bc5-2d3f9eda85e8",
    "d": "2026-12-04",
    "p": [
@@ -65,67 +107,119 @@
    "n": 128
   },
   {
-   "bot": "Noob-bot",
-   "id": "004c611c-7667-4b05-83ad-4ef704b3dc38",
-   "d": "2026-12-05",
+   "bot": "Laoda",
+   "id": "014f7620-05f0-4c84-81b6-03c4523dd002",
+   "d": "2026-12-08",
    "p": [
-    "Y_erika",
-    "Epsilon-Prism u4-latest",
-    "Aurora",
-    "Noob-bot"
-   ],
-   "seat": 3,
-   "place": 1,
-   "scores": [
-    24400,
-    22300,
-    18400,
-    35900
-   ],
-   "file": "data/trace/004c611c-7667-4b05-83ad-4ef704b3dc38.json",
-   "n": 112
-  },
-  {
-   "bot": "Noob-bot",
-   "id": "09dee93e-3d7a-442d-9b13-51cc6a688198",
-   "d": "2026-12-05",
-   "p": [
-    "SL6",
-    "牌効率くん",
-    "InfiniteRichi_23M",
-    "Noob-bot"
-   ],
-   "seat": 3,
-   "place": 2,
-   "scores": [
-    -3500,
-    38000,
-    32700,
-    34800
-   ],
-   "file": "data/trace/09dee93e-3d7a-442d-9b13-51cc6a688198.json",
-   "n": 118
-  },
-  {
-   "bot": "Noob-bot",
-   "id": "01e69cec-b955-4f1f-8e44-db1ed1cb6df7",
-   "d": "2026-12-05",
-   "p": [
-    "みーにょ6段",
-    "Noob-bot",
-    "instrument",
-    "jan"
+    "ReBeL",
+    "Laoda",
+    "Miai C",
+    "SuhouEP11d"
    ],
    "seat": 1,
+   "place": 1,
+   "scores": [
+    20300,
+    36200,
+    29100,
+    15400
+   ],
+   "file": "data/trace/014f7620-05f0-4c84-81b6-03c4523dd002.json",
+   "n": 141
+  },
+  {
+   "bot": "Laoda",
+   "id": "0fe950a7-6099-4d1a-979c-b70bd3047f55",
+   "d": "2026-12-08",
+   "p": [
+    "Laoda",
+    "ebisueika",
+    "instrument",
+    "roderick-v2"
+   ],
+   "seat": 0,
+   "place": 2,
+   "scores": [
+    25500,
+    33800,
+    24700,
+    18000
+   ],
+   "file": "data/trace/0fe950a7-6099-4d1a-979c-b70bd3047f55.json",
+   "n": 162
+  },
+  {
+   "bot": "Laoda",
+   "id": "0665c7c6-e58f-471a-a028-d0e49db2f333",
+   "d": "2026-12-08",
+   "p": [
+    "Teru4p",
+    "lds4",
+    "Dr.Atozuke_3",
+    "Laoda"
+   ],
+   "seat": 3,
+   "place": 3,
+   "scores": [
+    32300,
+    14400,
+    28000,
+    25300
+   ],
+   "file": "data/trace/0665c7c6-e58f-471a-a028-d0e49db2f333.json",
+   "n": 130
+  },
+  {
+   "bot": "Laoda",
+   "id": "00d866bd-4885-4566-b052-37cad4baa589",
+   "d": "2026-12-08",
+   "p": [
+    "new_4",
+    "new_2",
+    "Laoda",
+    "Flare-4Players"
+   ],
+   "seat": 2,
    "place": 4,
    "scores": [
-    26400,
-    9400,
-    40500,
-    24700
+    3500,
+    66200,
+    -100,
+    30400
    ],
-   "file": "data/trace/01e69cec-b955-4f1f-8e44-db1ed1cb6df7.json",
-   "n": 187
+   "file": "data/trace/00d866bd-4885-4566-b052-37cad4baa589.json",
+   "n": 108
+  },
+  {
+   "bot": "Laoda",
+   "id": "038a1ed5-7c9c-435b-80ea-3f4f477c31a2",
+   "d": "2026-12-08",
+   "p": [
+    "Laoda",
+    "lds4",
+    "suzume",
+    "kicchouyachie"
+   ],
+   "seat": 0,
+   "place": 4,
+   "scores": [
+    14600,
+    30400,
+    27700,
+    27300
+   ],
+   "file": "data/trace/038a1ed5-7c9c-435b-80ea-3f4f477c31a2.json",
+   "n": 161
   }
- ]
+ ],
+ "ratings": {
+  "Laoda": {
+   "rating": 1862,
+   "games": 2672
+  },
+  "Miai B": {
+   "rating": 1905,
+   "games": 2571
+  }
+ }
 }
