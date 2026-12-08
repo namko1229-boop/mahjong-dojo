@@ -76,6 +76,7 @@ class Acc:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', default='data/mortal-s42-miaib.json')
+    ap.add_argument('--bot', default='Miai B', help='集計するAI')
     ap.add_argument('--out', default='data/miai-rules2.json')
     args = ap.parse_args()
     p = ROOT / args.src
@@ -86,12 +87,12 @@ def main():
     rows_by = defaultdict(dict)
     for r in src['rows']:
         g0 = src['games'][r[C['g']]]
-        if g0['bot'] == 'Miai B' and r[C['s']] == g0['seat']:
+        if g0['bot'] == args.bot and r[C['s']] == g0['seat']:
             rows_by[r[C['g']]][r[C['i']]] = r
     A = {w: defaultdict(Acc) for w in ('ai', 'opp', 'mortal', 'ai_m')}
     used = errors = 0
     for g, game in enumerate(src['games']):
-        if game['bot'] != 'Miai B':
+        if game['bot'] != args.bot:
             continue
         raw = None
         base = dt.date.fromisoformat(game['d'])

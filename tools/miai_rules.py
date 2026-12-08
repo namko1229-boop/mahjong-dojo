@@ -101,6 +101,7 @@ def main():
     import traceback
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', default='data/mortal-s42-miaib.json')
+    ap.add_argument('--bot', default='Miai B', help='集計するAI')
     ap.add_argument('--out', default='data/miai-rules.json')
     args = ap.parse_args()
     p = ROOT / args.src
@@ -112,9 +113,9 @@ def main():
     rows_by = defaultdict(dict)
     for r in src['rows']:
         g0 = src['games'][r[C['g']]]
-        if g0['bot'] == 'Miai B' and r[C['s']] == g0['seat']:
+        if g0['bot'] == args.bot and r[C['s']] == g0['seat']:
             rows_by[r[C['g']]][r[C['i']]] = r
-    src['games'] = [dict(x, _skip=(x['bot'] != 'Miai B')) for x in src['games']]
+    src['games'] = [dict(x, _skip=(x['bot'] != args.bot)) for x in src['games']]
     errors = 0
 
     W = {who: defaultdict(Acc) for who in ('ai', 'opp')}   # 割合
