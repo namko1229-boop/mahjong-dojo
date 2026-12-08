@@ -440,7 +440,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
     </div>
     <div class="combo" id="s42box">
       <h3>自動検討：Mortal-S42 との乖離</h3>
-      <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B・zero-test2・Noob-bot の対局を1手ずつ検討させた結果です。Noob-bot は一致率が9割を超え、Mortal-S42 とほぼ同じ打ち方をしています（Mortal 系のモデルを使っている可能性があります）。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も卓ごとに並べます（zero-test2 の卓には、通信が切れてツモ切りになったボットの判断も含まれるため、相手の一致率が低めに出ます）。</p>
+      <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B・Laoda・zero-test2・Noob-bot の対局を1手ずつ検討させた結果です。Noob-bot は一致率が9割を超え、Mortal-S42 とほぼ同じ打ち方をしています（Mortal 系のモデルを使っている可能性があります）。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も卓ごとに並べます（zero-test2 の卓には、通信が切れてツモ切りになったボットの判断も含まれるため、相手の一致率が低めに出ます）。</p>
       <button class="btn go" id="s42load">結果を表示する</button>
       <div id="s42out"></div>
     </div>
@@ -476,7 +476,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p6" role="tabpanel" aria-labelledby="t6">
   <div class="rv-head">
     <h2>AI牌譜なぞり</h2>
-    <p class="note">強いAIの半荘を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、参考として Mortal-S42 の候補ごとの確率を出します。進み具合と答えはこのブラウザに保存されます。</p>
+    <p class="note">あなたの手本の Miai B と Laoda の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、参考として Mortal-S42 の候補ごとの確率を出します。進み具合と答えはこのブラウザに保存されます。</p>
     <div class="row" style="gap:8px 18px"><label for="nzMode">止まる場面</label>
       <select id="nzMode"><option value="all">すべての判断</option><option value="own">自分の手番だけ（鳴きの判断は飛ばす）</option><option value="act">リーチ・鳴き・和了の判断だけ</option><option value="south">南場だけ（すべての判断）</option></select></div>
   </div>
@@ -499,9 +499,10 @@ const store={get(k,d){try{const v=localStorage.getItem('dojo-'+k);return v==null
 const LOG=(d,id)=>`https://logs.riichi.dev/mjai-logs/${d}/${id}.jsonl.gz`;
 const NAMES='https://tettyan809-dotcom.github.io/riichilab-tenhou/names/';
 const BOTS=[
-  {n:'Miai B',r:1939,note:'nanomena 氏のAI（Miai）。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月3日時点の4人打ちランキング。'},
+  {n:'Miai B',r:1905,note:'nanomena 氏のAI（Miai）。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月8日時点。'},
   {n:'zero-test2',r:2059,file:'data/zero-test2.json',note:'RiichiLab 全期間ランキング1位（2026年7月29〜31日に261局、1位103回）。対局は終了しているため、全261局を一覧で表示します。'},
-  {n:'Noob-bot',r:1849,note:'説明欄に「nashout.com - test bot」とある、zero-test2（nashout.com）系のAI。現在も対局中のため、直近の対局を RiichiLab から探します。通算5,029局で4位率17.7%と、ラスの少なさが特徴です（2026年12月6日時点）。'}];
+  {n:'Noob-bot',r:1849,note:'説明欄に「nashout.com - test bot」とある、zero-test2（nashout.com）系のAI。現在も対局中のため、直近の対局を RiichiLab から探します。通算5,029局で4位率17.7%と、ラスの少なさが特徴です（2026年12月6日時点）。'},
+  {n:'Laoda',r:1862,note:'あなたの手本アカウントの1つ。5人の比較で放銃率が2番目に低く、オーラスで順位を落とす割合が一番低かったAI。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月8日時点。'}];
 const ymdLocal=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 async function gunzipText(buf){const u8=new Uint8Array(buf);if(u8[0]===0x1f&&u8[1]===0x8b)return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(u8)}
 
