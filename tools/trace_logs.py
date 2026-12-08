@@ -39,11 +39,13 @@ def final_place(events: list[dict], seat: int) -> tuple[int, list[int]]:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--per-bot', type=int, default=5)
-    ap.add_argument('--bots', default='Miai B,Laoda')
+    ap.add_argument('--bots', default='Miai B,Laoda,我做了错饭')
+    ap.add_argument('--srcs', default='data/mortal-s42.json,data/mortal-s42-wozuo.json',
+                    help='検討結果のファイル（カンマ区切り）。AIごとに、そのAIを含む最初のファイルを使う')
     args = ap.parse_args()
 
-    src = json.loads((ROOT / 'data/mortal-s42.json').read_text())
-    col = {c: i for i, c in enumerate(src['cols'])}
+    SRCS = [json.loads((ROOT / f).read_text()) for f in args.srcs.split(',') if f.strip() and (ROOT / f.strip()).exists()]
+    src = SRCS[0]
     out_dir = ROOT / 'data/trace'
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob('*.json'):
@@ -51,6 +53,11 @@ def main():
     index = {'model': src['model'], 'games': []}
 
     for bot in [b.strip() for b in args.bots.split(',') if b.strip()]:
+        src = next((x for x in SRCS if any(g['bot'] == bot for g in x['games'])), None)
+        if src is None:
+            print(bot, 'の検討結果がない', flush=True)
+            continue
+        col = {c: i for i, c in enumerate(src['cols'])}
         cands = [(gi, g) for gi, g in enumerate(src['games']) if g['bot'] == bot]
         picked: dict[str, tuple] = {}
         spare = []
