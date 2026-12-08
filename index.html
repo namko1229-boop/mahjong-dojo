@@ -255,7 +255,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .nz-mtags{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}.nz-mtags span{background:var(--bg);border-radius:6px;padding:1px 6px}.nz-mtags b{margin-right:4px}
 .nz-mhand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1px}.nz-mhand i{width:8px}.nz-moff{display:inline-flex;align-items:center;gap:4px;margin-left:12px;font-size:12px;color:var(--mute)}
 .nz-mcmp{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.nz-mcmp span{display:inline-flex;align-items:center;gap:4px}.nz-mcmp .nz-ai{color:#1f7a45;font-weight:700}.nz-mcmp .nz-me{color:var(--red);font-weight:700}.nz-mcmp small{color:var(--mute);font-weight:400}.nz-card .nz-mcmp .btn{margin:0 0 0 auto;width:auto;min-height:32px;padding:4px 12px}
-.rules-switch{display:flex;gap:8px;margin:0 0 10px}
+.rules-switch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 .combo[hidden]{display:none!important}
 .nz-games{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .nz-g{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;width:100%;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:9px 12px;font-size:14px}
@@ -400,7 +400,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
     <h2>Mortal との乖離を調べる</h2>
-    <div class="rules-switch" role="group" aria-label="法則を見るAI"><button class="chip" data-r="miai" aria-pressed="true">Miai B の法則</button><button class="chip" data-r="laoda" aria-pressed="false">Laoda の法則</button></div>
+    <div class="rules-switch" role="group" aria-label="法則を見るAI"><button class="chip" data-r="miai" aria-pressed="true">Miai B の法則</button><button class="chip" data-r="laoda" aria-pressed="false">Laoda の法則</button><button class="chip" data-r="wozuo" aria-pressed="false">我做了错饭 の法則</button></div>
     <div class="combo rules-miai" id="rulesbox">
       <h3>Miai B から学ぶ10の法則</h3>
       <p class="note">Miai B の500対局（5,265局）を集計し、同じ卓の相手ボット（15,795局分）と、同じ場面で Mortal-S42 が勧めた手とも比べて、人が真似しやすい形にまとめました。数字は Miai B の実際の割合です。</p>
@@ -468,6 +468,40 @@ table.mr td.hi{color:var(--red);font-weight:700}
         <li>★<b>愚形でリーチするなら、字牌待ちを選ぶ。</b>愚形リーチのうち字牌待ちは15%で、相手ボット（11%）や Miai B（12%）より多くなっています。出やすく、ツモりやすい待ちを選んでから愚形リーチに踏み切る打ち方です。</li>
       </ol>
       <p class="note" style="margin:6px 0 0">「同じ場面の Mortal」は、Mortal-S42 の推奨がその候補の中にあった場面だけで比べています。オーラスの数字は1つの順位あたり50〜100回程度と少なめなので、目安として見てください。見えている枚数は、河・副露・ドラ表示牌から数えています。</p>
+    </div>
+    <div class="combo rules-wozuo" id="wrulesbox" hidden>
+      <h3>我做了错饭 から学ぶ10の法則</h3>
+      <p class="note">我做了错饭 の500対局（5,370局）を集計しました。同じ卓の相手ボット（16,110局分）や、同じ場面で Mortal-S42 が勧めた手と比べ、人が真似しやすい形にまとめています。数字は 我做了错饭 の実際の割合で、（　）内は比較用の Laoda / Miai B の値です。3人の中では一番の面前リーチ型なので、副露が少ない打ち手の手本に向いています。</p>
+      <ol class="rules">
+        <li><b>打点はリーチで作る。</b>和了1回の平均は7,332点（6,816 / 7,130）で、3人の中で最も高くなっています。リーチ和了は平均9,456点（8,794 / 9,258）、面前ダマは7,985点、副露は5,151点です。満貫以上で和了った割合も、断么九形で52%（45% / 44%）、それ以外で44%（38% / 45%）です。</li>
+        <li><b>他家リーチがなければ、聴牌の半分以上はリーチする。</b>面前の聴牌に取れたときのリーチ率は56%で、Laoda（50%）や Miai B（53%）より高く、同じ場面の Mortal（50%）も上回ります。天鳳式の集計でも、リーチ率19.6%は3人で最も高く、ダマ率8.9%は最も低い値です。</li>
+        <li><b>役なしでドラ1枚なら、7割はリーチ。</b>役なし・ドラ1枚の聴牌でのリーチは72%（57% / 60%）、役なし・ドラなしでも60%です。ドラ1枚をリーチで満貫級に育てる打ち方です。</li>
+        <li><b>役があっても安ければリーチ。ドラ2枚以上ならダマ。</b>断么九か役牌の役がある聴牌のリーチ率は、ドラなし52%（45% / 46%）、ドラ1枚36%、ドラ2枚以上11%（10% / 17%）です。打点が足りていればダマ、足りなければリーチで上積みします。</li>
+        <li><b>良形のリーチは中盤以降も減らしすぎない。</b>良形（待ちが2種類以上）でのリーチ率は、1〜6巡目78%、7〜9巡目71%、10〜12巡目61%（54% / 62%）、13巡目以降32%です。序盤は手変わりを待つ余地を残しつつ、10巡目を過ぎても6割はリーチします。</li>
+        <li><b>愚形も9巡目までは4〜5割リーチ。ただし残り2枚以下は打たない。</b>愚形のリーチ率は、1〜6巡目49%、7〜9巡目44%、10〜12巡目34%、13巡目以降16%です。見えていない待ち牌が2枚以下ならリーチは0%、3〜4枚で36%、5枚以上で65%です。愚形リーチは3人で一番多いものの、リーチした局の結果は和了52.3%・放銃11.9%（49.5%・12.1% / 47.0%・12.7%）と、3人の中で最も良くなっています。</li>
+        <li><b>他家リーチを受けたら、追っかけは3回に1回。</b>他家リーチがあるときのリーチ率は35%（35% / 39%）で、ないとき（56%）から20ポイント以上下げます。</li>
+        <li><b>鳴きは役牌と速さが必要なときだけ。</b>副露した局は33.8%（34.5% / 35.3%）で、3人の中で最も少なくなっています。役牌をポンできたときにポンした割合は、1〜6巡目86%、7〜9巡目64%、10〜12巡目42%、13巡目以降33%です。鳴いた手は平均10.9巡目で和了っていて、3人の中で一番早く和了りきっています。</li>
+        <li><b>孤立牌は「オタ風 → 1・9牌 → 役牌 → 2・8牌 → 3〜7牌 → ドラ」の順に切る。</b>孤立牌を切った巡目の平均は、オタ風3.1巡目、1・9牌3.3巡目、役牌4.3巡目、2・8牌4.4巡目、3〜7牌5.2巡目、ドラ5.3巡目です。孤立したドラを1〜6巡目に切ったのは8.6%（10.4% / 9.4%）だけで、3人の中で一番ドラを粘ります。</li>
+        <li><b>降りるときは現物、なければ字牌。</b>放銃率は10.8%で、相手ボット（12.3%）より低くなっています。他家リーチ中に2向聴以上で現物があるとき、現物を切ったのは91%で、無筋は1.3%（1.3% / 2.2%）です。現物がないときは、字牌49%、無筋28%、筋23%でした。</li>
+      </ol>
+      <p class="note" style="margin:6px 0 0">「役あり」は断么九と役牌（場風・自風・三元牌の刻子）だけで判定していて、平和などは見ていません。和了率も23.3%（21.1% / 21.1%）と3人の中で最も高く、「リーチを多く打つのに、和了率も打点も高い」のが 我做了错饭 の強みです。そのぶん放銃率は Laoda より少し高めです。</p>
+    </div>
+    <div class="combo rules-wozuo" id="wrules2box" hidden>
+      <h3>我做了错饭 の踏み込んだ癖 10（第2弾）</h3>
+      <p class="note">同じ500対局で、1手ごとに「どの候補から切ったか」を比べました。★は、同じ場面の Mortal-S42 の推奨や、同じ卓の相手ボット、Laoda・Miai B と比べて、我做了错饭 ならではと言える癖です。</p>
+      <ol class="rules">
+        <li>★<b>南場は2着目・3着目でもリーチを打つ。</b>南場で面前の聴牌に取れたときのリーチ率は、2位54%（Laoda 40%、Miai B 40%、相手ボット34%、Mortal 44%）、3位58%、ラス目75%（Laoda 58%）です。南4局の3位でも51%（Laoda 32%、相手ボット22%）がリーチしています。南4局のトップ目では10%に抑えています。</li>
+        <li>★<b>安い役ありの聴牌も、Mortal よりリーチで高くしにいく。</b>役あり・ドラなしの聴牌でのリーチは52%で、同じ場面の Mortal（40%）より12ポイント多くなっています。役なし・ドラなしでも60%（Mortal 52%）です。</li>
+        <li>★<b>愚形や枚数の少ない待ちでも、中盤まではリーチ。</b>10〜12巡目の愚形でリーチした割合は34%（Mortal 25%、Laoda 28%）、待ちが残り3〜4枚のときは36%（Mortal 30%）です。リーチ後に和了る率が高いため、この押しが結果につながっています。</li>
+        <li>★<b>暗槓できるときは、よく槓をする。</b>暗槓できる場面で実際に暗槓した割合は23%（相手ボット16%、Laoda 18%、Miai B 18%）、リーチ中は43%（Miai B 18%）です。ドラを増やして、リーチの打点をさらに上げにいきます。</li>
+        <li>★<b>字牌は、重なれば鳴ける生牌のほうを残す。</b>生牌と1枚以上見えている役牌が両方浮いているとき、生牌のほうを切ったのは35%で、Laoda（41%）や Miai B（42%）より少なくなっています（Mortal 17%）。オタ風でも29%（Laoda 42%、Miai B 34%）です。3人の中では、一番重なりと打点を見ています。</li>
+        <li>★<b>中盤は、1・9牌のターツを払ってタンヤオに寄せる。</b>7〜9巡目、孤立した字牌より先に1・9牌を含むターツ（12・89・13・79）を払った割合は12%で、同じ場面の Mortal（6.7%）の約2倍、Miai B（7.1%）や Laoda（10%）よりも多くなっています。断么九形の和了の52%が満貫以上です。</li>
+        <li>★<b>ドラそばの孤立牌に執着しない。</b>ドラの近く（ドラから2つ以内）の孤立数牌と、それ以外の孤立数牌が両方あるとき、1〜6巡目にドラそばのほうを切った割合は30%で、同じ場面の Mortal（22%）より多くなっています（Laoda 27%、Miai B 24%）。ドラそばに頼らず、ドラそのものとリーチで打点を作ります。</li>
+        <li>★<b>序盤の手組みは素直。字牌から先に切る。</b>序盤（1〜6巡目）に孤立した字牌を持ったまま、ブロックの中の3〜7を切った割合は4.6%で、Laoda（5.5%）や Miai B（5.0%）より少なくなっています（Mortal 3.2%）。456の先切りも6〜9巡目で6.4%（Laoda 8.1%、Miai B 7.3%、Mortal 5.4%）と、3人の中では最も Mortal に近い、効率重視の手組みです。</li>
+        <li>★<b>鳴いた後でも、聴牌に取る鳴きを見送ることがある。</b>すでに鳴いている手で、10〜13巡目に聴牌に取れる鳴きを実際に鳴いた割合は72%で、Mortal（78%）、相手ボット（80%）、Laoda（78%）、Miai B（79%）より少なくなっています。安い仕掛けの聴牌より、手変わりや安全を優先する場面があります。</li>
+        <li>★<b>オーラスのラス目は、他家リーチにも押す。</b>南4局のラス目で他家リーチを受けた1向聴のとき、現物以外を切った割合は56%で、Laoda（43%）よりはっきり多く、同じ場面の Mortal（58%）に近い値です。南場全体のトップ目でも30%（Laoda 26%）と、押すべき場面ではしっかり押します。</li>
+      </ol>
+      <p class="note" style="margin:6px 0 0">「同じ場面の Mortal」は、Mortal-S42 の推奨がその候補の中にあった場面だけで比べています。オーラスの数字は1つの順位あたり40〜110回程度と少なめなので、目安として見てください。見えている枚数は、河・副露・ドラ表示牌から数えています。</p>
     </div>
     <div class="combo" id="featbox">
       <h3>Miai B の打ち方の特徴（Claude のまとめ）</h3>
@@ -558,7 +592,8 @@ const BOTS=[
   {n:'Miai B',r:1905,note:'nanomena 氏のAI（Miai）。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月8日時点。'},
   {n:'zero-test2',r:2059,file:'data/zero-test2.json',note:'RiichiLab 全期間ランキング1位（2026年7月29〜31日に261局、1位103回）。対局は終了しているため、全261局を一覧で表示します。'},
   {n:'Noob-bot',r:1849,note:'説明欄に「nashout.com - test bot」とある、zero-test2（nashout.com）系のAI。現在も対局中のため、直近の対局を RiichiLab から探します。通算5,029局で4位率17.7%と、ラスの少なさが特徴です（2026年12月6日時点）。'},
-  {n:'Laoda',r:1862,note:'あなたの手本アカウントの1つ。5人の比較で放銃率が2番目に低く、オーラスで順位を落とす割合が一番低かったAI。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月8日時点。'}];
+  {n:'Laoda',r:1862,note:'あなたの手本アカウントの1つ。5人の比較で放銃率が2番目に低く、オーラスで順位を落とす割合が一番低かったAI。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月8日時点。'},
+  {n:'我做了错饭',r:1973,note:'あなたの手本アカウントの1つ。5人の比較で副露率が低め（33.5%）の面前寄りのAI。直近の対局を RiichiLab から探します。レートは2026年12月9日時点。'}];
 const ymdLocal=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 async function gunzipText(buf){const u8=new Uint8Array(buf);if(u8[0]===0x1f&&u8[1]===0x8b)return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(u8)}
 
@@ -1148,7 +1183,7 @@ async function rvOpen(force){await mrReady;if(rvLoaded&&!force){rvRender();retur
 $('#rvAll').addEventListener('change',()=>rvOpen(true));
 document.querySelectorAll('.rules-switch .chip').forEach(b=>b.addEventListener('click',()=>{const r=b.dataset.r;
   document.querySelectorAll('.rules-switch .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));
-  document.querySelectorAll('.rules-miai').forEach(x=>x.hidden=r!=='miai');document.querySelectorAll('.rules-laoda').forEach(x=>x.hidden=r!=='laoda')}));
+  ['miai','laoda','wozuo'].forEach(k=>document.querySelectorAll('.rules-'+k).forEach(x=>x.hidden=r!==k))}));
 document.addEventListener('keydown',ev=>{const p5=document.getElementById('p5');if(!p5||!p5.classList.contains('on'))return;const t=(ev.target.tagName||'').toLowerCase();if(t==='input'||t==='select'||t==='textarea')return;
   if((ev.key==='Enter'||ev.key===' '||ev.key==='ArrowRight')&&$('#rvNext')){ev.preventDefault();$('#rvNext').click()}});
 $('#nzMode').addEventListener('change',e=>{nzSetMode(e.target.value);e.target.blur()});
