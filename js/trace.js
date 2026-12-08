@@ -29,13 +29,13 @@
         case 'start_kyoku':
           st = { bakaze: e.bakaze, kyoku: e.kyoku, honba: e.honba || 0, kyotaku: e.kyotaku || 0, oya: e.oya, scores: e.scores.slice(),
             dora: [e.dora_marker], hands: e.tehais.map(h => h.slice()), melds: [[], [], [], []], river: [[], [], [], []],
-            riichi: [false, false, false, false], pend: -1, left: 70, last: null, result: null, start: i };
+            riichi: [false, false, false, false], rturn: [0, 0, 0, 0], pend: -1, left: 70, last: null, result: null, start: i };
           break;
         case 'tsumo': st.hands[e.actor].push(e.pai); st.left--; st.last = { a: e.actor, p: e.pai, t: 'tsumo' }; break;
         case 'dahai': { const a = e.actor; take(st.hands[a], e.pai);
           st.river[a].push({ p: e.pai, tg: !!e.tsumogiri, r: st.pend === a }); if (st.pend === a) st.pend = -1; st.last = { a, p: e.pai, t: 'dahai' }; break; }
         case 'reach': st.pend = e.actor; break;
-        case 'reach_accepted': st.riichi[e.actor] = true; st.scores[e.actor] -= 1000; st.kyotaku++; break;
+        case 'reach_accepted': st.riichi[e.actor] = true; st.rturn[e.actor] = st.river[e.actor].length; st.scores[e.actor] -= 1000; st.kyotaku++; break;
         case 'chi': case 'pon': case 'daiminkan': { const a = e.actor; e.consumed.forEach(p => take(st.hands[a], p));
           const rr = st.river[e.target]; if (rr.length) rr[rr.length - 1].called = true;
           st.melds[a].push({ t: e.type, tiles: [e.pai, ...e.consumed], from: (e.target - a + 4) % 4 }); st.last = { a, t: e.type }; break; }
@@ -118,8 +118,9 @@
     if (rel === 0) edge = `<div class="nz-hand">${view.handHTML}</div>`;
     else edge = `<div class="nz-edge"><span class="nz-backs">${st.hands[abs].map(() => `<span class="nz-t">${T('back')}</span>`).join('')}</span><span class="nz-melds">${meldHTML}</span></div>`;
     return `<div class="nz-layer" style="transform:rotate(${rot}deg)">
-      <div class="nz-score${st.oya === abs ? ' oya' : ''}"><b>${wind}</b> ${st.scores[abs].toLocaleString()}${st.riichi[abs] ? ' <i class="nz-stick"></i>' : ''}</div>
+      <div class="nz-score${st.oya === abs ? ' oya' : ''}${st.riichi[abs] ? ' rch' : ''}"><b>${wind}</b> ${st.scores[abs].toLocaleString()}${st.riichi[abs] ? ' <i class="nz-stick"></i>' : ''}</div>
       ${rel ? `<div class="nz-name">${esc(G.p[abs])}</div>` : ''}
+      ${st.riichi[abs] ? `<div class="nz-rbadge">リーチ</div>` : ''}
       <div class="nz-river">${river}</div>${edge}</div>`;
   }
   function boardHTML(st, view) {
@@ -129,6 +130,7 @@
       <div class="nz-center"><div class="nz-kyoku">${WJ[st.bakaze]}${st.kyoku}局</div><div class="nz-sub">${st.honba}本場・供託${st.kyotaku}</div>
         <div class="nz-sub">残り ${st.left}</div><div class="nz-dora">${st.dora.map(p => `<span class="nz-t">${T(p)}</span>`).join('')}${Array.from({ length: Math.max(0, 5 - st.dora.length) }, () => `<span class="nz-t">${T('back')}</span>`).join('')}</div></div>
       ${view.askHTML ? `<div class="nz-ask">${view.askHTML}</div>` : ''}
+      ${view.banner ? `<div class="nz-banner">${esc(view.banner)}</div>` : ''}
     </div>`;
   }
 
@@ -162,19 +164,25 @@
       <span class="sp"></span>
       <label class="nz-speed">速さ <select id="nzSpeed">${[['-1', '手動（→／スペース）'], ['900', '自動・ゆっくり'], ['500', '自動・ふつう'], ['220', '自動・速い'], ['0', '飛ばす']].map(([v, l]) => `<option value="${v}" ${String(speed) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <button class="btn sub" id="nzPrev" ${cur <= 0 && !playing ? 'disabled' : ''}>◀ 前へ</button>
+      <button class="btn sub" id="nzReview">振り返り</button>
       <button class="btn sub" id="nzRestart">最初から</button></div>`;
   }
   function paint(pos, view, side) {
     const st = replay(G.events, pos);
     view.handHTML = view.handHTML || handHTML(st, G.events[pos]);
+    const ev0 = G.events[pos];
+    if (ev0 && ev0.type === 'reach_accepted') view.banner = `${ev0.actor === G.seat ? '自分（' + G.bot + '）' : REL[(ev0.actor - G.seat + 4) % 4]} リーチ！`;
     $('#nzBox').innerHTML = headHTML() + `<div class="nz-main"><div class="nz-wrap">${boardHTML(st, view)}</div><div class="nz-side">${side || ''}</div></div>`;
     bindBar();
     return st;
   }
 
+  function riichiTags(st) {
+    return [1, 2, 3].map(rel => (G.seat + rel) % 4).filter(a => st.riichi[a]).map(a => `<span class="rtag">${REL[(a - G.seat + 4) % 4]}リーチ中（${st.rturn[a]}巡目）</span>`).join('');
+  }
   function situation(st, pos) {
     return [`${st.river[G.seat].length + 1}巡目`, `${WINDS[(G.seat - st.oya + 4) % 4]}家（${st.oya === G.seat ? '親' : '子'}）`,
-      st.riichi.some((r, k) => r && k !== G.seat) ? '他家リーチあり' : ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+      ''].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('') + riichiTags(st);
   }
 
   function render() {
@@ -190,14 +198,16 @@
       const dl = r ? r.deltas.map((d, k) => ({ d, k })).filter(x => x.d).map(x => `${REL[(x.k - G.seat + 4) % 4]} ${x.d > 0 ? '+' : ''}${x.d.toLocaleString()}`).join('<br>') : '';
       const wh = r && r.list[0] ? `<div class="nz-win">${r.list[0].hand.slice().sort((a, b) => SORT(a) - SORT(b)).map(p => T(p, { w: 20 })).join('')}${st0.melds[r.list[0].a].map(m => '<i></i>' + m.tiles.map(p => T(p, { w: 18 })).join('')).join('')}</div>` : '';
       paint(stop.i, {}, `<div class="nz-card"><p class="verdict">${stop.last ? '対局終了' : '局の結果'}</p><p>${lines.join('<br>') || '—'}</p>${wh}<p class="note">${dl}</p>
-        ${stop.last ? `<p class="note">最終：<br>${G.p.map((n, k) => `${esc(n)} ${G.scores[k].toLocaleString()}`).join('<br>')}</p>` : '<button class="btn go" id="nzNext">次の局へ ▶ <small>(Enter)</small></button>'}</div>`);
-      bindNext(); return;
+        ${stop.last ? `<p class="note">最終：<br>${G.p.map((n, k) => `${esc(n)} ${G.scores[k].toLocaleString()}`).join('<br>')}</p><button class="btn go" id="nzEndReview">この半荘を振り返る</button>` : '<button class="btn go" id="nzNext">次の局へ ▶ <small>(Enter)</small></button>'}</div>`);
+      bindNext(); const er = $('#nzEndReview'); if (er) er.addEventListener('click', () => showReview('game')); return;
     }
     const d = stop.d; const o = opts(d); const a = S.ans[stop.i];
     let q, acts, click = false, offer = null;
     if (stop.own) {
       click = !a;
       q = e.type === 'reach' ? 'リーチ宣言牌は？' : st0.riichi[G.seat] ? 'リーチ中。どうする？' : '何を切る？';
+      const ro = [1, 2, 3].map(r => (G.seat + r) % 4).filter(x => st0.riichi[x]).map(x => REL[(x - G.seat + 4) % 4]);
+      if (ro.length && !st0.riichi[G.seat]) q = `${ro.join('・')}がリーチ中。${q}`;
       const menzen = st0.melds[G.seat].every(m => m.t === 'ankan');
       const set = new Set([...o.keys()].filter(k => k >= 37));
       if (e.type === 'tsumo' && menzen && !st0.riichi[G.seat] && d[5] === 0 && st0.scores[G.seat] >= 1000) set.add(37);
@@ -246,7 +256,8 @@
   function showFrame() {
     const f = step.frames[step.k];
     const manual = speed < 0;
-    paint(f, {}, `<div class="nz-card"><p class="note">${manual ? '<b>→</b> キーか <b>スペース</b> で1打進みます（<b>←</b> で1打戻る）。' : '再生中…'}</p>
+    const rt = riichiTags(replay(G.events, f));
+    paint(f, {}, `<div class="nz-card">${rt ? `<p class="nz-tags">${rt}</p>` : ''}<p class="note">${manual ? '<b>→</b> キーか <b>スペース</b> で1打進みます（<b>←</b> で1打戻る）。' : '再生中…'}</p>
       <p class="note">次の判断まで あと${step.frames.length - step.k}打</p>
       ${manual ? '<button class="btn go" id="nzStep">1打進む ▶</button>' : ''}<button class="btn sub" id="nzSkip">次の判断まで飛ばす ⏭</button></div>`);
     const sk = $('#nzSkip'); if (sk) sk.addEventListener('click', () => { const g = step.go; stopPlay(); g(); });
@@ -293,13 +304,146 @@
 
   function bindNext() { const nb = $('#nzNext'); if (nb) { nb.addEventListener('click', () => playTo(cur + 1)); nb.focus({ preventScroll: true }); nb.title = 'Enter キーでも進みます'; } }
   function bindBar() {
+    const rv = $('#nzReview'); if (rv) rv.addEventListener('click', () => showReview('game'));
     const p = $('#nzPrev'); if (p) p.addEventListener('click', () => { stopPlay(); cur = Math.max(0, cur - 1); save(s => { s.pos = stops[cur].i; }); render(); });
     const r = $('#nzRestart'); if (r) r.addEventListener('click', () => { stopPlay(); if (!confirmReset()) return; store.set(saveKey(), { ans: {}, pos: 0 }); cur = 0; renderList(); render(); });
     const sp = $('#nzSpeed'); if (sp) sp.addEventListener('change', () => { speed = +sp.value; store.set('nzspeed', speed); sp.blur(); if (step) { stopPlayTimerOnly(); showFrame(); if (speed > 0) playing = setTimeout(advance, speed); else if (speed === 0) { const g = step.go; stopPlay(); g(); } } });
   }
   const confirmReset = () => { const s = saved(); return !Object.keys(s.ans).length || window.confirm('この半荘の答えを消して、最初からやり直しますか？'); };
 
-  async function open(id) {
+
+  /* ---------- 振り返り：AIと違う手を選んだ場面 ---------- */
+  function infoOf(g, i, d) {
+    const st = replay(g.events, i);
+    const e = g.events[i];
+    const own = e.actor === g.seat && ['tsumo', 'chi', 'pon', 'reach'].includes(e.type);
+    const o = opts(d);
+    let kind;
+    if (!own) kind = '鳴き判断';
+    else if (o.has(43) || d[1] === 43) kind = '和了判断';
+    else if (o.has(37) || d[1] === 37) kind = 'リーチ判断';
+    else kind = '打牌';
+    const sh = d[5];
+    const shb = sh <= 0 ? '聴牌' : sh === 1 ? '1向聴' : '2向聴以上';
+    const turn = st.river[g.seat].length + 1;
+    const rOthers = [1, 2, 3].map(r => (g.seat + r) % 4).filter(a => st.riichi[a]);
+    const offer = !own && (e.type === 'dahai' || e.type === 'kakan') ? { p: e.pai, from: (e.actor - g.seat + 4) % 4 } : null;
+    return { st, e, own, kind, shb, turn, rOthers, offer, bakaze: st.bakaze, kyoku: st.kyoku, oya: st.oya === g.seat, d };
+  }
+  const cats = [
+    ['打牌（2向聴以上）', x => x.kind === '打牌' && x.shb === '2向聴以上'],
+    ['打牌（1向聴）', x => x.kind === '打牌' && x.shb === '1向聴'],
+    ['打牌（聴牌）', x => x.kind === '打牌' && x.shb === '聴牌'],
+    ['他家リーチ中の打牌', x => x.own && x.rOthers.length > 0 && x.kind !== '和了判断'],
+    ['リーチ判断', x => x.kind === 'リーチ判断'],
+    ['鳴き判断', x => x.kind === '鳴き判断'],
+    ['和了判断', x => x.kind === '和了判断'],
+    ['序盤（1〜6巡）', x => x.turn <= 6],
+    ['中盤（7〜12巡）', x => x.turn >= 7 && x.turn <= 12],
+    ['終盤（13巡〜）', x => x.turn >= 13],
+    ['東場', x => x.bakaze === 'E'],
+    ['南場', x => x.bakaze !== 'E'],
+    ['親のとき', x => x.oya]];
+
+  async function collect(games) {
+    const items = [];
+    for (const gi of games) {
+      const s = store.get('nz:' + gi.id, { ans: {} });
+      const keys = Object.keys(s.ans);
+      if (!keys.length) continue;
+      if (!cache[gi.id]) cache[gi.id] = await (await fetch(gi.file)).json();
+      const g = cache[gi.id];
+      const dm = new Map(g.decisions.map(d => [d[0], d]));
+      for (const k of keys) {
+        const i = +k, d = dm.get(i);
+        if (!d) continue;
+        const x = infoOf(g, i, d);
+        x.a = s.ans[k]; x.g = g; x.i = i;
+        items.push(x);
+      }
+    }
+    return items;
+  }
+
+  function trendLines(items) {
+    const L = [];
+    const r = items.filter(x => x.kind === 'リーチ判断' && !x.a.ok);
+    const aiR = r.filter(x => x.d[1] === 37).length, meR = r.filter(x => x.a.k === 37).length;
+    if (aiR || meR) L.push(`リーチ判断のズレ ${r.length}回：AIはリーチ・あなたはしない ${aiR}回／あなたはリーチ・AIはしない ${meR}回`);
+    const c = items.filter(x => x.kind === '鳴き判断' && !x.a.ok);
+    const aiC = c.filter(x => x.d[1] !== 45 && x.a.k === 45).length, meC = c.filter(x => x.d[1] === 45 && x.a.k !== 45).length;
+    if (aiC || meC) L.push(`鳴き判断のズレ ${c.length}回：AIは鳴く・あなたは見送り ${aiC}回／あなたは鳴く・AIは見送り ${meC}回`);
+    const p = items.filter(x => x.own && x.rOthers.length && x.kind === '打牌' && !x.a.ok);
+    if (p.length) {
+      const safeK = x => x.rOthers.every(a => x.st.river[a].some(t => norm(tileIdx(t.p)) === norm(x.a.k)) || false);
+      const aiSafe = x => x.rOthers.every(a => x.st.river[a].some(t => norm(tileIdx(t.p)) === norm(x.d[1])));
+      const mePush = p.filter(x => !safeK(x) && aiSafe(x)).length, aiPush = p.filter(x => safeK(x) && !aiSafe(x)).length;
+      L.push(`他家リーチ中の打牌のズレ ${p.length}回：AIは現物・あなたは現物以外 ${mePush}回／あなたは現物・AIは現物以外 ${aiPush}回（現物はリーチ者の捨て牌で判定）`);
+    }
+    const hon = items.filter(x => x.kind === '打牌' && !x.a.ok && x.turn <= 6);
+    const meHon = hon.filter(x => x.a.k >= 27 && x.a.k < 34 && !(x.d[1] >= 27 && x.d[1] < 34)).length;
+    const aiHon = hon.filter(x => x.d[1] >= 27 && x.d[1] < 34 && !(x.a.k >= 27 && x.a.k < 34)).length;
+    if (meHon || aiHon) L.push(`序盤の打牌のズレ ${hon.length}回：あなたが字牌・AIは数牌 ${meHon}回／AIが字牌・あなたは数牌 ${aiHon}回`);
+    return L;
+  }
+
+  async function showReview(scope) {
+    stopPlay();
+    const box = $('#nzBox');
+    box.innerHTML = '<p class="note">集計しています…</p>';
+    const games = scope === 'all' ? IX.games : IX.games.filter(x => x.id === G.id);
+    const items = await collect(games);
+    if (!items.length) { box.innerHTML = '<p class="note">まだ答えた場面がありません。</p>' + backBtn(); bindBack(); return; }
+    const miss = items.filter(x => !x.a.ok);
+    const rows = cats.map(([n, f]) => { const xs = items.filter(f); const ok = xs.filter(x => x.a.ok).length; return { n, all: xs.length, ok, miss: xs.length - ok, rate: xs.length ? ok / xs.length : null }; }).filter(r => r.all);
+    const worst = rows.filter(r => r.all >= 5).sort((a, b) => a.rate - b.rate).slice(0, 3).map(r => r.n);
+    const title = scope === 'all' ? `全対局の振り返り（${new Set(items.map(x => x.g.id)).size}半荘）` : `この半荘の振り返り（${esc(G.bot)} ${esc(G.d)}・${G.place}着）`;
+    const okAll = items.length - miss.length;
+    box.innerHTML = `<div class="nz-review">
+      <div class="nz-bar"><b>${title}</b><span>答えた判断 ${items.length}・一致 ${okAll}（${Math.round(okAll / items.length * 100)}%）</span><span class="sp"></span>${backBtn()}</div>
+      ${worst.length ? `<p class="nz-worst">ズレが多い場面：<b>${worst.map(esc).join('・')}</b></p>` : ''}
+      <div class="nz-rv-grid"><div class="nz-card"><p class="verdict">場面別の一致率</p>
+        <table class="nz-rt"><thead><tr><th>場面</th><th>答えた</th><th>一致率</th><th>ズレ</th></tr></thead><tbody>
+        ${rows.map(r => `<tr class="${worst.includes(r.n) ? 'bad' : ''}"><td>${esc(r.n)}</td><td>${r.all}</td><td><span class="nz-rbar"><i style="width:${Math.round(r.rate * 100)}%"></i></span>${Math.round(r.rate * 100)}%</td><td>${r.miss}</td></tr>`).join('')}
+        </tbody></table></div>
+      <div class="nz-card"><p class="verdict">ズレ方の傾向</p>${trendLines(items).map(l => `<p>${esc(l)}</p>`).join('') || '<p class="note">目立つ傾向はまだありません。</p>'}
+        <p class="note">答えた場面が増えるほど、傾向ははっきりします。</p></div></div>
+      <div class="nz-card"><p class="verdict">AIと違う手を選んだ場面（${miss.length}）</p>
+        <div class="nz-filter">${['すべて', ...rows.filter(r => r.miss).map(r => r.n)].map((n, k) => `<button class="chip" data-f="${esc(n)}" aria-pressed="${k === 0}">${esc(n)}</button>`).join('')}</div>
+        <ul class="nz-miss">${miss.map((x, k) => missRow(x, k)).join('')}</ul></div></div>`;
+    bindBack();
+    box.querySelectorAll('.nz-filter .chip').forEach(b => b.addEventListener('click', () => {
+      box.querySelectorAll('.nz-filter .chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+      const f = b.dataset.f, fn = (cats.find(c => c[0] === f) || [null, () => true])[1];
+      box.querySelectorAll('.nz-miss li').forEach((li, k) => { li.style.display = f === 'すべて' || fn(miss[k]) ? '' : 'none'; });
+    }));
+    box.querySelectorAll('.nz-miss [data-go]').forEach(b => b.addEventListener('click', async () => {
+      const x = miss[+b.dataset.go];
+      if (!G || G.id !== x.g.id) await open(x.g.id, true);
+      const k = stops.findIndex(s => s.i === x.i);
+      if (k < 0) { mode = 'all'; store.set('nzmode', 'all'); $('#nzMode').value = 'all'; stops = buildStops(); }
+      cur = stops.findIndex(s => s.i === x.i); render();
+      $('#nzBox').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }));
+  }
+  function missRow(x, k) {
+    const g = x.g;
+    const ctx = { offer: x.offer };
+    const ev = g.events[x.i];
+    const { hand, tsumo } = (() => { const me = g.seat; let h = x.st.hands[me].slice(), t = null; if (ev.type === 'tsumo' && ev.actor === me) { const j = h.lastIndexOf(ev.pai); if (j >= 0) { h.splice(j, 1); t = ev.pai; } } h.sort((a, b) => SORT(a) - SORT(b)); return { hand: h, tsumo: t }; })();
+    const tags = [`${WJ[x.bakaze]}${x.kyoku}局`, `${x.turn}巡目`, x.oya ? '親' : '子', x.kind === '打牌' ? x.shb : x.kind,
+      ...x.rOthers.map(a => `${REL[(a - g.seat + 4) % 4]}リーチ中`)];
+    const pr = opts(x.d);
+    const pAI = pr.get(x.d[1]), pMe = [...pr.entries()].find(([kk]) => norm(kk) === norm(x.a.k));
+    return `<li><div class="nz-mtags">${G && IX.games.length > 1 ? `<b>${esc(g.bot)} ${esc(g.d)}</b>` : ''}${tags.map(t => `<span class="${/リーチ中/.test(t) ? 'rtag' : ''}">${esc(t)}</span>`).join('')}</div>
+      <div class="nz-mhand">${hand.map(p => T(p, { w: 22 })).join('')}${tsumo ? '<i></i>' + T(tsumo, { w: 22 }) : ''}${x.offer ? `<span class="nz-moff">${esc(REL[x.offer.from])}の打牌 ${T(x.offer.p, { w: 22 })}</span>` : ''}</div>
+      <div class="nz-mcmp"><span class="nz-ai">AI：${labHTML(x.d[1], ctx)}${pAI != null ? `<small>Mortal ${pAI.toFixed(0)}%</small>` : ''}</span><span class="nz-me">あなた：${labHTML(x.a.k, ctx)}${pMe && pMe[1] != null ? `<small>Mortal ${pMe[1].toFixed(0)}%</small>` : ''}</span>
+      <button class="btn sub" data-go="${k}">盤面で見る</button></div></li>`;
+  }
+  const backBtn = () => G ? '<button class="btn sub" id="nzBack">盤面に戻る</button>' : '';
+  function bindBack() { const b = $('#nzBack'); if (b) b.addEventListener('click', () => render()); }
+
+  async function open(id, noplay) {
     stopPlay();
     const g = IX.games.find(x => x.id === id);
     $('#nzBox').innerHTML = '<p class="note">牌譜を読み込んでいます…</p>';
@@ -309,6 +453,7 @@
     const p = saved().pos || 0;
     let k = stops.findIndex(s => s.i >= p); if (k < 0) k = 0;
     renderList();
+    if (noplay) { cur = k; return; }
     if (k === 0 && !Object.keys(saved().ans).length) { cur = -1; playTo(0); } else { cur = k; render(); }
     $('#nzBox').scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -323,6 +468,8 @@
         <span class="mute">${n ? `答えた判断 ${n}・一致 ${Math.round(ok / n * 100)}%` : `判断 ${g.n}回・未着手`}</span></button></li>`;
     }).join('');
     ul.querySelectorAll('.nz-g').forEach(b => b.addEventListener('click', () => open(b.dataset.id)));
+    let ra = document.getElementById('nzReviewAll');
+    if (!ra) { ra = document.createElement('button'); ra.id = 'nzReviewAll'; ra.className = 'btn sub'; ra.textContent = '全対局の振り返り（AIと違う手を選んだ場面）'; ul.after(ra); ra.addEventListener('click', () => showReview('all')); }
   }
 
   let loaded = false;

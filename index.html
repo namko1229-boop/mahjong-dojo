@@ -236,6 +236,25 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .ts-r .b{height:7px;background:#efe9da;border-radius:4px;overflow:hidden}.ts-r .b i{display:block;height:100%}
 .ts-r .v{text-align:right;font-variant-numeric:tabular-nums}.ts-r.me{font-weight:700}
 .ts-r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz-score.rch{background:#c62f38;border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*5);box-shadow:0 0 calc(var(--u)*6) rgba(255,80,80,.7)}
+.nz-rbadge{position:absolute;left:calc(var(--u)*118);top:calc(var(--u)*392);background:#c62f38;color:#fff;font-weight:700;font-size:calc(var(--u)*13);padding:calc(var(--u)*2) calc(var(--u)*7);border-radius:calc(var(--u)*10);box-shadow:0 0 calc(var(--u)*8) rgba(255,90,90,.8)}
+.nz-banner{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(198,47,56,.93);color:#fff;font-weight:800;font-size:calc(var(--u)*34);padding:calc(var(--u)*10) calc(var(--u)*28);border-radius:calc(var(--u)*14);box-shadow:0 0 calc(var(--u)*24) rgba(0,0,0,.4);animation:nzban 1.6s ease forwards;pointer-events:none;white-space:nowrap}
+@keyframes nzban{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+.nz-tags .rtag,.nz-mtags .rtag{background:#c62f38!important;color:#fff;font-weight:700}
+#nzReviewAll{margin:-4px 0 12px}
+.nz-review .nz-bar b{font-size:16px}
+.nz-worst{background:#fff4e5;color:#7a4a00;border-radius:10px;padding:8px 12px;margin:6px 0 10px}
+.nz-rv-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+@media(max-width:860px){.nz-rv-grid{grid-template-columns:1fr}}
+.nz-rt{width:100%;border-collapse:collapse;font-size:13px}.nz-rt th,.nz-rt td{padding:4px 6px;border-bottom:1px solid #eee5d3;text-align:right}.nz-rt th:first-child,.nz-rt td:first-child{text-align:left}
+.nz-rt tr.bad td{background:#fff1f0;font-weight:700}
+.nz-rbar{display:inline-block;width:60px;height:6px;background:#e3dccb;border-radius:3px;overflow:hidden;margin-right:6px;vertical-align:middle}.nz-rbar i{display:block;height:100%;background:#2c7a4b}
+.nz-filter{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.nz-miss{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nz-miss li{border:1px solid #eee5d3;border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.nz-mtags{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}.nz-mtags span{background:var(--bg);border-radius:6px;padding:1px 6px}.nz-mtags b{margin-right:4px}
+.nz-mhand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1px}.nz-mhand i{width:8px}.nz-moff{display:inline-flex;align-items:center;gap:4px;margin-left:12px;font-size:12px;color:var(--mute)}
+.nz-mcmp{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.nz-mcmp span{display:inline-flex;align-items:center;gap:4px}.nz-mcmp .nz-ai{color:#1f7a45;font-weight:700}.nz-mcmp .nz-me{color:var(--red);font-weight:700}.nz-mcmp small{color:var(--mute);font-weight:400}.nz-card .nz-mcmp .btn{margin:0 0 0 auto;width:auto;min-height:32px;padding:4px 12px}
 .nz-games{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .nz-g{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;width:100%;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:9px 12px;font-size:14px}
 .nz-g:hover{border-color:#2c7a4b}.nz-g.on{border-color:#2c7a4b;background:#eef6ef}.nz-g:focus-visible{outline:3px solid #f6d36b}
@@ -476,7 +495,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p6" role="tabpanel" aria-labelledby="t6">
   <div class="rv-head">
     <h2>AI牌譜なぞり</h2>
-    <p class="note">あなたの手本の Miai B と Laoda の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、参考として Mortal-S42 の候補ごとの確率を出します。進み具合と答えはこのブラウザに保存されます。</p>
+    <p class="note">あなたの手本の Miai B と Laoda の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、参考として Mortal-S42 の候補ごとの確率を出します。進み具合と答えはこのブラウザに保存されます。他家がリーチすると盤面に大きく表示され、終わったあとは「振り返り」で、AIと違う手を選んだ場面を場面別に見直せます。</p>
     <div class="row" style="gap:8px 18px"><label for="nzMode">止まる場面</label>
       <select id="nzMode"><option value="all">すべての判断</option><option value="own">自分の手番だけ（鳴きの判断は飛ばす）</option><option value="act">リーチ・鳴き・和了の判断だけ</option><option value="south">南場だけ（すべての判断）</option></select></div>
   </div>
@@ -489,7 +508,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 
 <script src="js/miai-review.js"></script>
 <script src="js/tiles.js"></script>
-<script src="js/trace.js?v=20261207b"></script>
+<script src="js/trace.js?v=20261208a"></script>
 <script>
 {
 /* ===== 共通 ===== */
