@@ -255,6 +255,8 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .nz-mtags{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}.nz-mtags span{background:var(--bg);border-radius:6px;padding:1px 6px}.nz-mtags b{margin-right:4px}
 .nz-mhand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1px}.nz-mhand i{width:8px}.nz-moff{display:inline-flex;align-items:center;gap:4px;margin-left:12px;font-size:12px;color:var(--mute)}
 .nz-mcmp{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}.nz-mcmp span{display:inline-flex;align-items:center;gap:4px}.nz-mcmp .nz-ai{color:#1f7a45;font-weight:700}.nz-mcmp .nz-me{color:var(--red);font-weight:700}.nz-mcmp small{color:var(--mute);font-weight:400}.nz-card .nz-mcmp .btn{margin:0 0 0 auto;width:auto;min-height:32px;padding:4px 12px}
+.rules-switch{display:flex;gap:8px;margin:0 0 10px}
+.combo[hidden]{display:none!important}
 .nz-games{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 .nz-g{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:2px;width:100%;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:9px 12px;font-size:14px}
 .nz-g:hover{border-color:#2c7a4b}.nz-g.on{border-color:#2c7a4b;background:#eef6ef}.nz-g:focus-visible{outline:3px solid #f6d36b}
@@ -398,7 +400,8 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
     <h2>Mortal との乖離を調べる</h2>
-    <div class="combo" id="rulesbox">
+    <div class="rules-switch" role="group" aria-label="法則を見るAI"><button class="chip" data-r="miai" aria-pressed="true">Miai B の法則</button><button class="chip" data-r="laoda" aria-pressed="false">Laoda の法則</button></div>
+    <div class="combo rules-miai" id="rulesbox">
       <h3>Miai B から学ぶ10の法則</h3>
       <p class="note">Miai B の500対局（5,265局）を集計し、同じ卓の相手ボット（15,795局分）と、同じ場面で Mortal-S42 が勧めた手とも比べて、人が真似しやすい形にまとめました。数字は Miai B の実際の割合です。</p>
       <ol class="rules">
@@ -415,7 +418,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
       </ol>
       <p class="note" style="margin:6px 0 0">「役あり」は断么九と役牌（場風・自風・三元牌の刻子）だけで判定していて、平和や一盃口などは見ていません。そのため「役なし」に入っている手の一部は、実際には役があります。相手ボットも強いAIなので、多くの法則は相手と共通です（強いAIに共通する打ち方として読めます）。Mortal-S42 と比べて Miai B がはっきり違うのは、愚形や終盤でもリーチが多いことと、面前の遠い手から少し多く鳴くことです。</p>
     </div>
-    <div class="combo" id="rules2box">
+    <div class="combo rules-miai" id="rules2box">
       <h3>Miai B の踏み込んだ癖 10（第2弾）</h3>
       <p class="note">同じ500対局で、1手ごとに「どの候補から切ったか」を比べました。★は、同じ場面の Mortal-S42 の推奨や、同じ卓の相手ボットと比べて、Miai B ならではと言える癖です。</p>
       <ol class="rules">
@@ -431,6 +434,40 @@ table.mr td.hi{color:var(--red);font-weight:700}
         <li>★<b>456の先切りで両面を決める。</b>序盤（9巡目まで）に、不要な孤立牌（字牌・1・9牌）を残したまま、ブロックの中の4〜6を切った割合は、1〜5巡目2.3%（Mortal 1.3%）、6〜9巡目7.3%（Mortal 5.4%）で、Mortal の1.4〜1.8倍です。切った4〜6の80%はまだ誰の河にも出ていない牌で、切った後に両面が残る形が62%でした。</li>
       </ol>
       <p class="note" style="margin:6px 0 0">「同じ場面の Mortal」は、Mortal-S42 の推奨がその候補（例：生牌と1枚切れの役牌）の中にあった場面だけで比べています。10個すべてが、Mortal-S42 か相手ボットと比べて差が出たものです。見えている枚数は、河・副露・ドラ表示牌から数えています。</p>
+    </div>
+    <div class="combo rules-laoda" id="lrulesbox" hidden>
+      <h3>Laoda から学ぶ10の法則</h3>
+      <p class="note">Laoda の500対局（5,378局）を集計し、同じ卓の相手ボット（16,134局分）と、同じ場面で Mortal-S42 が勧めた手とも比べて、人が真似しやすい形にまとめました。数字は Laoda の実際の割合です。（　）内は比較のための Miai B の値です。</p>
+      <ol class="rules">
+        <li><b>まず放銃しない。</b>放銃率は10.4%で、相手ボット（12.4%）や Miai B（11.5%）より低く抑えています。リーチした局の結果も、和了49.5%・放銃12.1%と、相手ボット（48.5%・11.9%）並みの和了率で放銃は増やしていません。</li>
+        <li><b>良形の聴牌は序盤なら即リーチ、10巡目を過ぎたら半分に減らす。</b>良形（待ちが2種類以上）のリーチ率は、1〜6巡目86%、7〜9巡目70%、10〜12巡目54%（Miai B 62%）、13巡目以降30%（37%）です。終盤ほど Miai B よりはっきり控えます。</li>
+        <li><b>愚形は9巡目まで4割、10巡目からは3割、13巡目からは1割。</b>愚形のリーチ率は、1〜6巡目46%、7〜9巡目40%、10〜12巡目28%（Miai B 35%）、13巡目以降12%です。</li>
+        <li><b>役があってドラも1枚あれば、基本はダマ。</b>断么九か役牌の役があるときのリーチ率は、ドラなし45%、ドラ1枚34%（Miai B 41%）、ドラ2枚以上10%（17%）です。役がなければドラの枚数にかかわらず5割前後がリーチします。打点が足りている手で無理にリーチしないので、聴牌のまま降りる余地が残ります。</li>
+        <li><b>待ちが残り3〜4枚ならリーチは3割、5枚以上なら6割。</b>見えていない待ち牌が3〜4枚のときのリーチは32%（Miai B 37%）、5枚以上なら63%です。</li>
+        <li><b>他家リーチには、追っかけを控えめに。</b>他家リーチがあるときのリーチ率は35%で、ないとき（50%）より15ポイント下がります（Miai B は39%）。</li>
+        <li><b>役牌は序盤なら8割以上ポン、終盤は4回に1回。</b>役牌をポンできたときにポンした割合は、1〜6巡目85%、7〜9巡目68%、10〜12巡目49%、13巡目以降25%（Miai B 38%）です。</li>
+        <li><b>鳴いた手は安いと割り切り、速さに使う。</b>和了1回の平均は、リーチ約8,800点、副露約4,900点、面前ダマ約6,900点です。最初の鳴きは平均6.6巡目で、相手ボット（6.7巡目）とほぼ同じです。</li>
+        <li><b>孤立牌は「オタ風 → 1・9牌 → 役牌 → 2・8牌 → ドラ → 3〜7牌」の順に切る。</b>孤立牌を切った巡目の平均は、オタ風3.0巡目、1・9牌3.4巡目、役牌4.3巡目、2・8牌4.5巡目、ドラ5.2巡目、3〜7牌5.2巡目です。オタ風を1・9牌より先に切るのは、相手ボットや Miai B（ほぼ同時）より強い特徴です。</li>
+        <li><b>降りるときは現物が最優先、なければ字牌。</b>他家リーチ中に2向聴以上で現物があるとき、現物を切った割合は91%（Miai B 89%）です。現物がないときは、字牌45%、筋26%、無筋30%の順でした。</li>
+      </ol>
+      <p class="note" style="margin:6px 0 0">「役あり」は断么九と役牌（場風・自風・三元牌の刻子）だけで判定しています。和了1回の平均は Laoda 6,816点、Miai B 7,130点で、打点は Miai B のほうが上です。Laoda の強みは、打点を少し譲るかわりに放銃を減らしていることにあります。</p>
+    </div>
+    <div class="combo rules-laoda" id="lrules2box" hidden>
+      <h3>Laoda の踏み込んだ癖 10（第2弾）</h3>
+      <p class="note">同じ500対局で、1手ごとに「どの候補から切ったか」を比べました。★は、同じ場面の Mortal-S42 の推奨や、同じ卓の相手ボットと比べて、Laoda ならではと言える癖です。</p>
+      <ol class="rules">
+        <li>★<b>オーラスのトップ目では、ほぼリーチしない。下位でも打ちすぎない。</b>南4局のトップ目で面前の聴牌に取れたときのリーチは2.8%だけです（Miai B 25%、相手ボット6%）。南場全体でも、3位目47%（Miai B 60%）、ラス目58%（相手ボット73%、Miai B 74%）と、順位が下でもリーチを打ちすぎません。他家リーチへの押しも、南4局のラス目で43%（相手ボット52%、Miai B 61%）と控えめです。</li>
+        <li>★<b>現物があれば、迷わず現物。</b>他家リーチ中に2向聴以上で現物があるとき、現物以外を切ったのは9%だけで、無筋は1.3%です（相手ボット2.1%、Miai B 2.2%）。Mortal（無筋1.0%）に近い、徹底した降り方です。</li>
+        <li>★<b>中盤の1向聴では、安全な字牌を抱える。</b>10〜12巡目、誰もリーチしていない面前の1向聴で2枚以上見えている字牌があるとき、それを残して数牌を切った割合は45%（相手ボット35%）、7〜9巡目でも43%（Mortal 37%）です。リーチを受ける前から、降りる準備をしています。</li>
+        <li>★<b>字牌は、生牌から切って1枚切れを残す。</b>生牌と1枚以上見えている字牌が両方浮いているとき、生牌のほうを切ったのは、オタ風で42%（Mortal 22%、相手ボット34%）、役牌で41%（Mortal 17%、相手ボット30%）です。重なる可能性より、あとで安全牌として使えることを優先しています。</li>
+        <li>★<b>456の先切りで両面を決める。</b>序盤に不要な孤立牌（字牌・1・9牌）を残したまま、ブロックの中の4〜6を切った割合は、1〜5巡目2.8%（Mortal 1.3%）、6〜9巡目8.1%（Mortal 5.0%）です。Miai B（2.3%・7.3%）よりもさらに多く、切った4〜6の81%は誰の河にも出ていない牌、62%は切った後に両面が残る形でした。</li>
+        <li>★<b>タンヤオを見て、1・9牌のターツから払う。</b>序盤、孤立した字牌より先に1・9牌を含むターツ（12・89・13・79）を払った割合は5.2%で、Mortal（1.0%）の5倍、相手ボット（3.6%）の1.4倍です。面前で和了った手の37%が断么九形です。</li>
+        <li>★<b>字牌を残して、中張牌のブロックから払うことがある。</b>孤立した字牌を持ったまま、ブロックに入っている3〜7の牌を切った割合は、1〜6巡目5.5%（Mortal 2.8%）、7〜9巡目15%（Mortal 11%）です。字牌を安全牌として残す形で、3の「安全牌を抱える」と同じ考え方です。</li>
+        <li>★<b>ドラがなくても、2向聴から仕掛けることがある。</b>面前・ドラなしの手で役牌以外を鳴いた割合は、2向聴で9.5%（Mortal 6.1%、相手ボット7.9%）、3向聴以上で7.1%（Mortal 4.3%）です。守備型でも、速さが要る場面では Mortal より多く鳴きます。</li>
+        <li>★<b>鳴いて聴牌した後も、さらに鳴いて形を良くする。</b>すでに鳴いていて聴牌している手で、さらに鳴いた割合は5.9%で、Mortal（3.0%）の約2倍、相手ボット（4.1%）よりも多めです。待ちを良くしたり、打点を足したりする鳴きです。</li>
+        <li>★<b>愚形でリーチするなら、字牌待ちを選ぶ。</b>愚形リーチのうち字牌待ちは15%で、相手ボット（11%）や Miai B（12%）より多くなっています。出やすく、ツモりやすい待ちを選んでから愚形リーチに踏み切る打ち方です。</li>
+      </ol>
+      <p class="note" style="margin:6px 0 0">「同じ場面の Mortal」は、Mortal-S42 の推奨がその候補の中にあった場面だけで比べています。オーラスの数字は1つの順位あたり50〜100回程度と少なめなので、目安として見てください。見えている枚数は、河・副露・ドラ表示牌から数えています。</p>
     </div>
     <div class="combo" id="featbox">
       <h3>Miai B の打ち方の特徴（Claude のまとめ）</h3>
@@ -1109,6 +1146,9 @@ function rvShowRes(){const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];const 
 }
 async function rvOpen(force){await mrReady;if(rvLoaded&&!force){rvRender();return}$('#rvBox').innerHTML='<p class="note">Miai から盤面を読み込んでいます…</p>';const f=await rvLoad();rvAns=null;rvRender();if(f)$('#rvStat').textContent+=`（${f}件の対局は読み込めませんでした）`}
 $('#rvAll').addEventListener('change',()=>rvOpen(true));
+document.querySelectorAll('.rules-switch .chip').forEach(b=>b.addEventListener('click',()=>{const r=b.dataset.r;
+  document.querySelectorAll('.rules-switch .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));
+  document.querySelectorAll('.rules-miai').forEach(x=>x.hidden=r!=='miai');document.querySelectorAll('.rules-laoda').forEach(x=>x.hidden=r!=='laoda')}));
 document.addEventListener('keydown',ev=>{const p5=document.getElementById('p5');if(!p5||!p5.classList.contains('on'))return;const t=(ev.target.tagName||'').toLowerCase();if(t==='input'||t==='select'||t==='textarea')return;
   if((ev.key==='Enter'||ev.key===' '||ev.key==='ArrowRight')&&$('#rvNext')){ev.preventDefault();$('#rvNext').click()}});
 $('#nzMode').addEventListener('change',e=>{nzSetMode(e.target.value);e.target.blur()});
