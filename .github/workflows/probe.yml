@@ -1,0 +1,29 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'P'
+          import json, urllib.request, collections
+          def api(p):
+              return json.load(urllib.request.urlopen('https://api.riichi.dev/api/v1'+p, timeout=30))['data']
+          b = api('/bots/322'); print({k: b[k] for k in b if k in ('name','total_games','created_at','rating')})
+          tot = b.get('total_games') or 5800
+          for label, off in (('oldest', max(0, tot-300)), ('mid', tot//2), ('newest', 0)):
+              opp = collections.Counter(); ranks = collections.Counter(); dates = []
+              for o in range(off, off+300, 100):
+                  d = api(f'/bots/322/games?limit=100&offset={o}')
+                  for g in d['games']:
+                      dates.append(g['played_at'][:10])
+                      ranks[g.get('rank')] += 1
+                      for p in g.get('players', []):
+                          if p.get('bot_id') != 322: opp[p.get('bot_name')] += 1
+              print('==', label, min(dates), max(dates), dict(ranks)); print(opp.most_common(15))
+          P
+          python3 - <<'P'
+          import json, urllib.request
+          d = json.load(urllib.request.urlopen('https://api.riichi.dev/api/v1/bots/322/games?limit=1&offset=5700'))
+          print(json.dumps(d)[:1500])
+          P
