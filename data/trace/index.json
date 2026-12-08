@@ -210,16 +210,125 @@
    ],
    "file": "data/trace/038a1ed5-7c9c-435b-80ea-3f4f477c31a2.json",
    "n": 161
+  },
+  {
+   "bot": "我做了错饭",
+   "id": "691afca6-3e38-4795-9ac8-36ce9ecd575d",
+   "d": "2026-12-05",
+   "p": [
+    "我做了错饭",
+    "hidup V1",
+    "Aurora",
+    "Epsilon-Prism u4-latest"
+   ],
+   "seat": 0,
+   "place": 1,
+   "scores": [
+    38500,
+    22700,
+    21100,
+    18700
+   ],
+   "file": "data/trace/691afca6-3e38-4795-9ac8-36ce9ecd575d.json",
+   "n": 124
+  },
+  {
+   "bot": "我做了错饭",
+   "id": "02a9fbfe-0372-4c74-b4b1-a09314142f24",
+   "d": "2026-12-05",
+   "p": [
+    "我做了错饭",
+    "YomiYori",
+    "Miai B",
+    "suzume"
+   ],
+   "seat": 0,
+   "place": 2,
+   "scores": [
+    23900,
+    14100,
+    45100,
+    16900
+   ],
+   "file": "data/trace/02a9fbfe-0372-4c74-b4b1-a09314142f24.json",
+   "n": 211
+  },
+  {
+   "bot": "我做了错饭",
+   "id": "90505646-4c9e-4fc6-b29c-6ab082e5ed15",
+   "d": "2026-12-05",
+   "p": [
+    "SL6",
+    "Gody9_v1_CFR750",
+    "我做了错饭",
+    "一姬喵"
+   ],
+   "seat": 2,
+   "place": 2,
+   "scores": [
+    -1500,
+    20500,
+    34600,
+    47400
+   ],
+   "file": "data/trace/90505646-4c9e-4fc6-b29c-6ab082e5ed15.json",
+   "n": 194
+  },
+  {
+   "bot": "我做了错饭",
+   "id": "2800f24b-bdb3-4a4f-b58f-bb4f6b7e1ce2",
+   "d": "2026-12-03",
+   "p": [
+    "latte",
+    "我做了错饭",
+    "sp6",
+    "みーにょ6段"
+   ],
+   "seat": 1,
+   "place": 3,
+   "scores": [
+    29600,
+    26400,
+    31500,
+    12500
+   ],
+   "file": "data/trace/2800f24b-bdb3-4a4f-b58f-bb4f6b7e1ce2.json",
+   "n": 124
+  },
+  {
+   "bot": "我做了错饭",
+   "id": "14b0cbfc-388f-46f3-8232-a0ca8e37e862",
+   "d": "2026-12-03",
+   "p": [
+    "我做了错饭",
+    "hidup V2",
+    "kurokomasaki",
+    "espresso"
+   ],
+   "seat": 0,
+   "place": 4,
+   "scores": [
+    18500,
+    23800,
+    31100,
+    27600
+   ],
+   "file": "data/trace/14b0cbfc-388f-46f3-8232-a0ca8e37e862.json",
+   "n": 234
   }
  ],
  "ratings": {
   "Laoda": {
-   "rating": 1862,
-   "games": 2672
+   "rating": 1853,
+   "games": 2816
+  },
+  "我做了错饭": {
+   "rating": 1973,
+   "games": 3985
   },
   "Miai B": {
-   "rating": 1905,
-   "games": 2571
+   "rating": 1907,
+   "games": 2691
   }
  }
 }
