@@ -38,14 +38,16 @@ def final_place(events: list[dict], seat: int) -> tuple[int, list[int]]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--per-bot', type=int, default=3)
-    ap.add_argument('--bots', default='Miai B,Noob-bot')
+    ap.add_argument('--per-bot', type=int, default=5)
+    ap.add_argument('--bots', default='Miai B,Laoda')
     args = ap.parse_args()
 
     src = json.loads((ROOT / 'data/mortal-s42.json').read_text())
     col = {c: i for i, c in enumerate(src['cols'])}
     out_dir = ROOT / 'data/trace'
     out_dir.mkdir(parents=True, exist_ok=True)
+    for old in out_dir.glob('*.json'):
+        old.unlink()  # 前回の対局は入れ替える
     index = {'model': src['model'], 'games': []}
 
     for bot in [b.strip() for b in args.bots.split(',') if b.strip()]:
@@ -59,7 +61,7 @@ def main():
             if not events or not any(e['type'] == 'start_kyoku' and e['bakaze'] == 'S' for e in events):
                 continue  # 南場まで行った半荘だけ
             place, scores = final_place(events, g['seat'])
-            slot = 'top' if place == 1 else 'second' if place == 2 else 'low'
+            slot = {1: 'top', 2: 'second', 3: 'third', 4: 'fourth'}[place]
             item = (gi, g, events, place, scores)
             if slot not in picked:
                 picked[slot] = item
@@ -101,6 +103,19 @@ def main():
                                    'n': len(decs)})
             print(bot, g['id'][:8], f'{place}着', len(decs), '判断', flush=True)
 
+    # RiichiLab のレート（表示用）
+    import urllib.request
+    ids = {'Miai B': 553, 'Laoda': 663, 'Noob-bot': 322, 'Tensei': 552, '我做了错饭': 573}
+    index['ratings'] = {}
+    for b in {g['bot'] for g in index['games']}:
+        if b in ids:
+            try:
+                req = urllib.request.Request(f'https://api.riichi.dev/api/v1/bots/{ids[b]}', headers={'User-Agent': 'Mozilla/5.0 mahjong-dojo'})
+                d = json.load(urllib.request.urlopen(req, timeout=30))['data']
+                index['ratings'][b] = {'rating': d.get('rating'), 'games': d.get('total_games')}
+                print(b, index['ratings'][b], flush=True)
+            except Exception as e:  # noqa: BLE001
+                print('rating', b, e, flush=True)
     (out_dir / 'index.json').write_text(json.dumps(index, ensure_ascii=False, indent=1))
 
 
