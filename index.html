@@ -486,7 +486,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p5" role="tabpanel" aria-labelledby="t5">
   <div class="rv-head">
     <h2>悪手の復習カード</h2>
-    <p class="note">②の「自分の検討記録（Miai）」にたまった対局から、悪手の場面を何切る問題として出します。当時の盤面を見て自分で選び、Miai の推奨と比べます。間違えた問題は10分後にもう一度、正解した問題は間隔をあけて出ます。</p>
+    <p class="note">②の「自分の検討記録（Miai）」にたまった対局から、悪手の場面を何切る問題として出します。当時の盤面を⑥と同じ天鳳ふうの見た目で出すので、自分で選んで Miai の推奨と比べます。間違えた問題は10分後にもう一度、正解した問題は間隔をあけて出ます。</p>
     <div class="row" style="gap:8px 18px"><label class="chk"><input type="checkbox" id="rvAll"> 悪手以外の「Miaiと違った手」も出す</label><span class="note" id="rvStat" style="margin:0"></span></div>
   </div>
   <div id="rvBox"><p class="note">読み込み中…</p></div>
@@ -506,9 +506,9 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
 </div>
 
-<script src="js/miai-review.js"></script>
+<script src="js/miai-review.js?v=20261208b"></script>
 <script src="js/tiles.js"></script>
-<script src="js/trace.js?v=20261208a"></script>
+<script src="js/trace.js?v=20261208c"></script>
 <script>
 {
 /* ===== 共通 ===== */
@@ -1041,13 +1041,14 @@ const mrReady=mrLoad();
 const RVSORT=p=>{const b=p.replace('r','');const h='ESWNPFC'.indexOf(b);return h>=0?27+h:'mps'.indexOf(b[1])*9+(+b[0])-1+(p.endsWith('r')?-.5:0)};
 const T=(p,o={})=>TileSVG(p,o);
 let rvScenes=[],rvCur=null,rvAns=null,rvLoaded=false;
+window.rvDebugSet=s=>{rvScenes=s;rvLoaded=true;rvAns=null;rvRender()};
 const rvSrs=()=>store.get('rvsrs',{});
 const rvKey=o=>o.e.type==='dahai'?'d:'+o.e.pai:'a:'+o.label;
 function rvAgg(sc){const m=new Map();sc.opts.forEach(o=>{const k=rvKey(o);const c=m.get(k)||{k,p:0,o};c.p+=o.p;m.set(k,c)});return [...m.values()].sort((a,b)=>b.p-a.p)}
 async function rvLoad(){
   const ids=[...new Set([...mrFile.map(r=>r.id),...mrLocal().map(r=>r.id)])];
   const all=$('#rvAll').checked;const out=[];let fail=0;
-  for(const id of ids){const ck='rvsc2:'+id+(all?':all':'');let sc=null;
+  for(const id of ids){const ck='rvsc3:'+id+(all?':all':'');let sc=null;
     try{sc=JSON.parse(sessionStorage.getItem(ck)||'null')}catch(e){}
     if(!sc){try{const r=await fetch('https://riichi.miai.moe/api/reviews/'+id);if(!r.ok)throw 0;const j=await r.json();sc=MiaiReview.scenes(j,id,{all});try{sessionStorage.setItem(ck,JSON.stringify(sc))}catch(e){}}catch(e){fail++;continue}}
     out.push(...sc)}
@@ -1068,23 +1069,25 @@ function rvRender(){const box=$('#rvBox');const q=rvQueue();const S=rvSrs();
   const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];
   const hand=sc.hand.slice().sort((a,b)=>RVSORT(a)-RVSORT(b));const tiles=sc.tsumo?[...hand,sc.tsumo]:hand;
   const acts=agg.filter(a=>a.o.e.type!=='dahai').sort((a,b)=>(a.o.e.type==='none')-(b.o.e.type==='none'));
-  const offerName=sc.offer?['自分','下家','対面','上家'][sc.offer.from]:'';
-  const qtext=sc.own?(acts.length?'どうする？（切る牌を押すか、ボタンを選ぶ）':'何を切る？'):`${offerName}が切った牌をどうする？`;
+  const REL=['自分','下家','対面','上家'];const offerName=sc.offer?REL[sc.offer.from]:'';
+  const rOthers=[1,2,3].filter(k=>sc.riichi[k]);
+  let qtext=sc.own?(acts.length?'どうする？':'何を切る？'):`${offerName}の ${MiaiReview.tj(sc.offer.p)} をどうする？`;
+  if(rOthers.length&&!sc.riichi[0])qtext=`${rOthers.map(k=>REL[k]).join('・')}がリーチ中。${qtext}`;
   const ansK=rvAns&&rvAns.k;const bestK=best.k;
-  box.innerHTML=`<div class="rvb"><div class="rv-table">
-    ${rvSeat(sc,2,'対面')}${rvSeat(sc,3,'上家')}
-    <div class="rv-c"><div class="big">${esc(sc.label)}</div><div>${sc.j}巡目・${sc.wind}家（${sc.oya?'親':'子'}）${sc.kyotaku?`・供託${sc.kyotaku}`:''}</div>
-      <div>ドラ表示牌</div><div class="dora">${sc.dora.map(p=>T(p,{w:26})).join('')}</div>
-      ${sc.offer?`<div>${esc(offerName)}の打牌</div><div class="dora">${T(sc.offer.p,{w:30})}</div>`:''}</div>
-    ${rvSeat(sc,1,'下家')}
-    <div class="rv-me"><p class="rv-q">${esc(qtext)}</p>
-      <div class="rv-hand">${tiles.map((p,i)=>{const k='d:'+p;const isT=sc.tsumo&&i===tiles.length-1;
-        return `${isT?'<span class="gap"></span>':''}<button data-k="${esc(k)}" class="${rvAns&&ansK===k?'sel':''} ${rvAns&&bestK===k?'best':''}" ${rvAns||!sc.own?'disabled':''} aria-label="${esc(MiaiReview.tj(p))}">${T(p,{w:44})}</button>`}).join('')}
-        ${sc.melds[0].map(x=>`<span class="gap"></span><span class="rv-meld">${x.tiles.map((p,i)=>T(x.t==='ankan'&&(i===0||i===3)?'back':p,{w:34,rot:x.t!=='ankan'&&i===0})).join('')}</span>`).join('')}</div>
-      <div class="rv-acts">${acts.map(a=>`<button class="btn ${a.o.e.type==='none'?'sub':''}" data-k="${esc(a.k)}" ${rvAns?'disabled':''}>${esc(a.o.label)}</button>`).join('')}</div>
-      <div class="rv-tags" style="color:#d9e8dc">${['自分の点数 '+sc.scores[0].toLocaleString()+'点',sc.riichi.slice(1).some(Boolean)?'他家リーチあり':'',sc.bad?'実戦で悪手':'実戦でMiaiと違った手'].filter(Boolean).map(t=>`<span style="background:rgba(0,0,0,.2)">${esc(t)}</span>`).join('')}</div>
-    </div></div></div>
-    <div id="rvRes"></div>`;
+  const calls=sc.melds.reduce((n,m)=>n+m.filter(x=>x.t!=='ankan').length,0);
+  const disc=sc.rivers.reduce((n,r)=>n+r.length,0);
+  const left=Math.max(0,70-(disc-calls)-(sc.tsumo?1:0)-sc.melds.reduce((n,m)=>n+m.filter(x=>/kan/.test(x.t)).length,0));
+  const handHTML=`<span class="nz-tiles">${tiles.map((p,i)=>{const k='d:'+p;const isT=sc.tsumo&&i===tiles.length-1;
+      return `${isT?'<span class="gap"></span>':''}<button data-k="${esc(k)}" class="${rvAns&&ansK===k?'sel':''} ${rvAns&&bestK===k?'best':''}" ${rvAns||!sc.own?'disabled':''} aria-label="${esc(MiaiReview.tj(p))}">${T(p)}</button>`}).join('')}</span><span class="nz-mymelds">${sc.melds[0].map(m=>NZTiles.meldTiles(m)).join('')}</span>`;
+  const askHTML=`<p class="nz-q">${esc(qtext)}</p><div class="nz-acts">${acts.map(a=>`<button class="btn ${a.o.e.type==='none'?'sub':''}" data-k="${esc(a.k)}" ${rvAns?'disabled':''}>${esc(a.o.label)}</button>`).join('')}</div>`;
+  const board=NZBoard({bakaze:sc.bakaze||(sc.label.startsWith('南')?'S':sc.label.startsWith('西')?'W':'E'),kyoku:sc.kyoku||+(sc.label.match(/(\d)局/)||[0,1])[1],honba:sc.honba,kyotaku:sc.kyotaku,left,dora:sc.dora,
+    seats:[0,1,2,3].map(k=>({name:k?((sc.names&&sc.names[k])||REL[k]):'',wind:sc.winds[k],oya:sc.winds[k]==='東',score:sc.scores[k],riichi:sc.riichi[k],
+      rturn:(sc.rivers[k].findIndex(x=>x.r)+1)||0,river:sc.rivers[k],melds:sc.melds[k],hand:k?13-3*sc.melds[k].length:0})),
+    lastRel:sc.offer?sc.offer.from:null,handHTML,askHTML});
+  const rtags=rOthers.map(k=>`<span class="rtag">${REL[k]}リーチ中（${(sc.rivers[k].findIndex(x=>x.r)+1)||'?'}巡目）</span>`).join('');
+  box.innerHTML=`<div class="nz-main"><div class="nz-wrap">${board}</div><div class="nz-side" id="rvSide">
+    <div class="nz-card"><p class="nz-tags"><span>${esc(sc.label)}</span><span>${sc.j}巡目</span><span>${esc(sc.wind)}家（${sc.oya?'親':'子'}）</span><span>${sc.scores[0].toLocaleString()}点</span>${rtags}</p>
+      <p class="note">${sc.bad?'実戦で悪手（Miai が1%未満と見た手）を選んだ場面です。':'実戦で Miai の第一候補と違う手を選んだ場面です。'}${sc.own?'盤面の手牌を押して切る牌を選びます。':'ボタンで鳴くか見送るかを選びます。'}</p></div></div></div>`;
   box.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{if(rvAns)return;rvAnswer(b.dataset.k)}));
   if(rvAns)rvShowRes();
 }
@@ -1097,14 +1100,17 @@ function rvShowRes(){const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];const 
   const played=sc.opts[sc.played];const pk=played?rvKey(played):'';const pa=agg.find(a=>a.k===pk);
   const top=agg.slice(0,4);if(you&&!top.includes(you))top.push(you);
   const S=rvSrs()[sc.key];
-  $('#rvRes').innerHTML=`<div class="rv-res"><p class="verdict ${rvAns.ok?'ok':'ng'}">${rvAns.ok?'正解！ Miai の第一候補と同じです。':'Miai の第一候補とは違います。'}</p>
-    <div class="rv-cands">${top.map(a=>`<div class="rv-cand ${a===you?'you':''}"><span class="lab">${rvLab(a)}${a===you?'<b style="color:var(--red);font-size:12px">あなた</b>':''}${a===pa?'<span style="font-size:12px;color:var(--mute)">（実戦）</span>':''}</span><span class="bar"><i style="width:${Math.round(a.p*100)}%"></i></span><span>${(a.p*100).toFixed(1)}%</span></div>`).join('')}</div>
+  $('#rvSide').innerHTML=`<div class="nz-card"><p class="verdict ${rvAns.ok?'ok':'ng'}">${rvAns.ok?'正解！ Miai の第一候補と同じです。':'Miai の第一候補とは違います。'}</p>
+    ${top.map(a=>`<div class="nz-cand ${a===you&&!rvAns.ok?'you':''}"><span class="lab">${rvLab(a)}${a===best?'<b class="ai">Miai</b>':''}${a===you?'<b class="me">あなた</b>':''}${a===pa?'<b class="me" style="background:#8a6d3b">実戦</b>':''}</span><span class="pct">${(a.p*100).toFixed(1)}%</span><span class="bar"><i style="width:${Math.round(a.p*100)}%"></i></span></div>`).join('')}<div>
     <p class="note" style="margin:4px 0">数字は、その場面で Miai がその手を選ぶ確率です。実戦であなたが選んだのは「${esc(played?played.label:'?')}」（${pa?(pa.p*100).toFixed(1):'0'}%）でした。${rvAns.ok?`次は約${Math.round(S.ivl)}日後に出ます。`:'10分後にもう一度出ます。'}</p>
-    <div class="row" style="margin-top:6px"><button class="btn go" id="rvNext">次の問題へ</button><a class="btn sub" href="https://riichi.miai.moe/r/${esc(sc.id)}?at=${sc.at}" target="_blank" rel="noopener">Miaiでこの場面を見る</a></div></div>`;
+    <button class="btn go" id="rvNext">次の問題へ ▶ <small>(Enter)</small></button><a class="btn sub" style="width:100%;margin-top:6px" href="https://riichi.miai.moe/r/${esc(sc.id)}?at=${sc.at}" target="_blank" rel="noopener">Miaiでこの場面を見る</a></div>`;
   $('#rvNext').addEventListener('click',()=>{rvAns=null;rvRender();$('#rvBox').scrollIntoView({behavior:'smooth',block:'start'})});
+  $('#rvNext').focus({preventScroll:true});
 }
 async function rvOpen(force){await mrReady;if(rvLoaded&&!force){rvRender();return}$('#rvBox').innerHTML='<p class="note">Miai から盤面を読み込んでいます…</p>';const f=await rvLoad();rvAns=null;rvRender();if(f)$('#rvStat').textContent+=`（${f}件の対局は読み込めませんでした）`}
 $('#rvAll').addEventListener('change',()=>rvOpen(true));
+document.addEventListener('keydown',ev=>{const p5=document.getElementById('p5');if(!p5||!p5.classList.contains('on'))return;const t=(ev.target.tagName||'').toLowerCase();if(t==='input'||t==='select'||t==='textarea')return;
+  if((ev.key==='Enter'||ev.key===' '||ev.key==='ArrowRight')&&$('#rvNext')){ev.preventDefault();$('#rvNext').click()}});
 $('#nzMode').addEventListener('change',e=>{nzSetMode(e.target.value);e.target.blur()});
 
 /* ===== タブ ===== */

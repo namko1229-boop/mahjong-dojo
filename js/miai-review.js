@@ -113,7 +113,7 @@ function scenes(review,id,opt={}){
     const hand=st.hand.slice();let tsumo=null;
     if(own&&e.type==='tsumo'){take(hand,e.pai);tsumo=e.pai}
     const rel=k=>(me+k)%4; /* 0:自分 1:下家 2:対面 3:上家 */
-    out.push({key:id+':'+d.at,id,at:d.at,label:st.label,bakaze:st.bakaze,kyoku:st.kyoku,honba:st.honba,kyotaku:st.kyotaku,j:st.disc+1,
+    out.push({key:id+':'+d.at,id,at:d.at,label:st.label,names:[0,1,2,3].map(k=>(rv.names||[])[rel(k)]||''),oyaRel:(st.oya-me+4)%4,bakaze:st.bakaze,kyoku:st.kyoku,honba:st.honba,kyotaku:st.kyotaku,j:st.disc+1,
       oya:st.oya===me,wind:WINDJ[(me-st.oya+4)%4],dora:st.dora.slice(),
       scores:[0,1,2,3].map(k=>st.scores[rel(k)]),winds:[0,1,2,3].map(k=>WINDJ[(rel(k)-st.oya+4)%4]),
       riichi:[0,1,2,3].map(k=>st.riichi[rel(k)]),

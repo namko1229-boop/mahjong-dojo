@@ -120,7 +120,6 @@
     return `<div class="nz-layer" style="transform:rotate(${rot}deg)">
       <div class="nz-score${st.oya === abs ? ' oya' : ''}${st.riichi[abs] ? ' rch' : ''}"><b>${wind}</b> ${st.scores[abs].toLocaleString()}${st.riichi[abs] ? ' <i class="nz-stick"></i>' : ''}</div>
       ${rel ? `<div class="nz-name">${esc(G.p[abs])}</div>` : ''}
-      ${st.riichi[abs] ? `<div class="nz-rbadge">リーチ</div>` : ''}
       <div class="nz-river">${river}</div>${edge}</div>`;
   }
   function boardHTML(st, view) {
@@ -480,6 +479,21 @@
     speed = store.get('nzspeed', -1);
     renderList();
   }
+  /* ⑤ など他の画面から、同じ盤面を描くための入口。席は 0=自分 1=下家 2=対面 3=上家 */
+  window.NZBoard = function (m) {
+    const keep = G;
+    G = { seat: 0, p: m.seats.map(x => x.name || ''), bot: '' };
+    const st = {
+      bakaze: m.bakaze, kyoku: m.kyoku, honba: m.honba || 0, kyotaku: m.kyotaku || 0, left: m.left, dora: m.dora,
+      oya: m.seats.findIndex(x => x.oya), scores: m.seats.map(x => x.score), river: m.seats.map(x => x.river),
+      melds: m.seats.map(x => x.melds), hands: m.seats.map(x => Array.from({ length: x.hand || 0 }, () => 'back')),
+      riichi: m.seats.map(x => !!x.riichi), rturn: m.seats.map(x => x.rturn || 0),
+      last: m.lastRel != null ? { t: 'dahai', a: m.lastRel } : null
+    };
+    if (st.oya < 0) st.oya = 0;
+    try { return boardHTML(st, { handHTML: m.handHTML || '', askHTML: m.askHTML || '', banner: m.banner || '' }); } finally { G = keep; }
+  };
+  window.NZTiles = { T, tj, SORT, meldTiles };
   window.nzOpen = nzOpen;
   window.nzSetMode = m => { mode = m; store.set('nzmode', m); if (G) { const i = stops[cur] ? stops[cur].i : 0; stops = buildStops(); let k = stops.findIndex(s => s.i >= i); cur = k < 0 ? 0 : k; render(); } };
 })();
