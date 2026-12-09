@@ -256,7 +256,7 @@
     const f = step.frames[step.k];
     const manual = speed < 0;
     const rt = riichiTags(replay(G.events, f));
-    paint(f, {}, `<div class="nz-card">${rt ? `<p class="nz-tags">${rt}</p>` : ''}<p class="note">${manual ? '<b>→</b> キーか <b>スペース</b> で1打進みます（<b>←</b> で1打戻る）。' : '再生中…'}</p>
+    paint(f, {}, `<div class="nz-card">${rt ? `<p class="nz-tags">${rt}</p>` : ''}<p class="note">${manual ? '<b>→</b> キーか <b>スペース</b> で1打進みます（<b>←</b> で1打戻る）。スマホは卓の空いているところをタップでも進みます。' : '再生中…'}</p>
       <p class="note">次の判断まで あと${step.frames.length - step.k}打</p>
       ${manual ? '<button class="btn go" id="nzStep">1打進む ▶</button>' : ''}<button class="btn sub" id="nzSkip">次の判断まで飛ばす ⏭</button></div>`);
     const sk = $('#nzSkip'); if (sk) sk.addEventListener('click', () => { const g = step.go; stopPlay(); g(); });
@@ -298,6 +298,16 @@
       return;
     }
     if (ev.key === 'ArrowLeft' && step) { ev.preventDefault(); stopPlayTimerOnly(); back(); }
+  });
+  /* スマホ向け：卓の空いているところをタップすると、スペースキーと同じ動き（1打進む／次へ） */
+  document.addEventListener('click', ev => {
+    const board = ev.target.closest && ev.target.closest('#nzBox .nz-board');
+    if (!board || !G) return;
+    if (ev.target.closest('button, a, select, input, [data-k]')) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    const next = $('#nzNext');
+    if (step) { stopPlayTimerOnly(); advance(); }
+    else if (next) next.click();
   });
   function stopPlayTimerOnly() { if (playing) { clearTimeout(playing); playing = null; } }
 
