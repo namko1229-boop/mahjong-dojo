@@ -311,6 +311,14 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .nz-tiles button.sel{transform:translateY(calc(var(--u)*-8))}
 .nz-tiles button.best svg{filter:drop-shadow(0 0 calc(var(--u)*4) #f6d36b) drop-shadow(0 0 calc(var(--u)*2) #f6d36b)}
 .nz-tiles button[disabled]{cursor:default}
+.nz-tiles button.cut{transform:translateY(calc(var(--u)*-8))}
+.nz-tiles button.cut svg{filter:drop-shadow(0 0 calc(var(--u)*4) #f6d36b) drop-shadow(0 0 calc(var(--u)*2) #f6d36b)}
+.dr-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.dr-bar .rules-switch{margin:0}
+.dr-facts{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:.92em}
+.dr-stats{margin:2px 0 4px;padding-left:1.2em;font-size:.9em}.dr-stats li{margin:2px 0}
+.dr-tl{display:inline-block;vertical-align:middle;line-height:0;margin-right:1px}
+.dr-rh{display:flex;flex-wrap:wrap;align-items:center;gap:1px;margin:2px 0;font-size:.9em}
+.linkish{all:unset;cursor:pointer;color:#2a6f97;text-decoration:underline;font-size:.95em}
 .nz-tiles button:focus-visible{outline:2px solid #f6d36b}
 .nz-mymelds{display:flex;gap:calc(var(--u)*4);align-items:flex-end}
 .nz-mymelds .nz-t svg{width:calc(var(--u)*26);height:calc(var(--u)*34.7)}
@@ -336,6 +344,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Mortalと比べる</button>
   <button class="tab" role="tab" id="t5" aria-selected="false" aria-controls="p5">⑤ 悪手の復習</button>
   <button class="tab" role="tab" id="t6" aria-selected="false" aria-controls="p6">⑥ AI牌譜なぞり</button>
+  <button class="tab" role="tab" id="t7" aria-selected="false" aria-controls="p7">⑦ 判断ドリル</button>
 </div>
 
 <section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
@@ -574,12 +583,22 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <div id="nzBox"></div>
 </section>
 
+<section class="panel" id="p7" role="tabpanel" aria-labelledby="t7">
+  <div class="rv-head">
+    <h2>判断ドリル</h2>
+    <p class="note">手本の3人（Miai B・Laoda・我做了错饭）の対局から、判断が分かれやすい場面だけを抜き出して出題します。⑥のなぞりに入っていない半荘から作っています。「リーチ判断」は面前で聴牌したときにリーチかダマか、「押し引き」は他家リーチを受けた1向聴・聴牌の手で何を切るかを選びます。答え合わせでは、そのAIの実際の選択、Mortal-S42 の確率、500半荘の集計での似た場面の傾向、リーチ者の手牌と局の結果を出します。答えはこのブラウザに保存されます。</p>
+  </div>
+  <div id="drBox"><p class="note">読み込み中…</p></div>
+</section>
+
+
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
 </div>
 
 <script src="js/miai-review.js?v=20261208b"></script>
 <script src="js/tiles.js"></script>
 <script src="js/trace.js?v=20261210a"></script>
+<script src="js/drill.js?v=20261210a"></script>
 <script>
 {
 /* ===== 共通 ===== */
@@ -1190,8 +1209,8 @@ $('#nzMode').addEventListener('change',e=>{nzSetMode(e.target.value);e.target.bl
 
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
-const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)});if(id==='t5')rvOpen(false);if(id==='t6')nzOpen()};
-const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review',t6:'trace'};
+const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)});if(id==='t5')rvOpen(false);if(id==='t6')nzOpen();if(id==='t7'&&window.drOpen)drOpen()};
+const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review',t6:'trace',t7:'drill'};
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+HASH[t.id])}));
 const fromHash=Object.keys(HASH).find(k=>'#'+HASH[k]===location.hash);if(fromHash)show(fromHash);
 }
