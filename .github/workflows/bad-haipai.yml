@@ -1,0 +1,38 @@
+name: 配牌が悪いときの立ち回りを集計
+
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 'AIごとの半荘数'
+        default: '500'
+
+permissions:
+  contents: write
+
+jobs:
+  bad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { bot: 'Miai B', slug: miaib }
+          - { bot: 'Laoda', slug: laoda }
+          - { bot: '我做了错饭', slug: wozuo }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Summarize
+        run: python tools/bad_haipai.py --bot "${{ matrix.bot }}" --src "data/mortal-s42-${{ matrix.slug }}.json" --out "data/bad-haipai-${{ matrix.slug }}.json" --games "${{ github.event.inputs.games }}"
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add "data/bad-haipai-${{ matrix.slug }}.json"
+          git diff --cached --quiet && exit 0
+          git commit -m "${{ matrix.bot }} の配牌が悪いときの集計"
+          for n in 1 2 3 4 5; do git pull --rebase && git push && break; sleep $((n*7)); done
