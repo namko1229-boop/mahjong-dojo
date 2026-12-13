@@ -1,0 +1,20 @@
+name: ボットの状態を確認
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'ボットIDをカンマ区切りで'
+        default: '663'
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        run: |
+          for id in $(echo "${{ github.event.inputs.ids }}" | tr ',' ' '); do
+            echo "=== bot $id"
+            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id" | head -c 1500; echo
+            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id/games?limit=5" | head -c 2500; echo
+          done
