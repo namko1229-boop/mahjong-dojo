@@ -5,22 +5,11 @@ on:
     inputs:
       ids:
         description: 'ボットIDをカンマ区切りで'
-        default: '663'
+        default: '553,663,573'
 
 jobs:
   status:
     runs-on: ubuntu-latest
     steps:
-      - name: Check
-        run: |
-          for id in $(echo "${{ github.event.inputs.ids }}" | tr ',' ' '); do
-            echo "=== bot $id"
-            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id" | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];print({k:d.get(k) for k in ['id','name','status','rating','total_games','last_played_at','created_at','owner_name','leaderboard_rank','description']})"; echo
-            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id/games?limit=10" | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];print([(g['played_at'],g['rank'],g['rating_delta'],g['is_disconnected']) for g in d['games']])"
-          done
-          curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/leaderboard?limit=60" | python3 -c "
-import json,sys
-for b in json.load(sys.stdin)['data'][:60]:
-  print(b['current_rank'],b['bot_id'],b['bot_name'],b['owner_name'],b['rating'],b['total_games'],b['last_played_at'],'1w',b['rating_1w_delta'],b['rank_1w_delta'],b['is_new_for_1w'])
-"
-          for id in 662; do curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id" | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];print({k:d.get(k) for k in ['id','name','status','rating','total_games','last_played_at','created_at','owner_name','description']})"; done
+      - uses: actions/checkout@v4
+      - run: python3 tools/bot_status.py "${{ github.event.inputs.ids }}"
