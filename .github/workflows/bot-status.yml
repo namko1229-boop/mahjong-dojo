@@ -15,6 +15,10 @@ jobs:
         run: |
           for id in $(echo "${{ github.event.inputs.ids }}" | tr ',' ' '); do
             echo "=== bot $id"
-            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id" | head -c 1500; echo
-            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id/games?limit=5" | head -c 2500; echo
+            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id" | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];print({k:d.get(k) for k in ['id','name','status','rating','total_games','last_played_at','created_at','owner_name','leaderboard_rank','description']})"; echo
+            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/bots/$id/games?limit=10" | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];print([(g['played_at'],g['rank'],g['rating_delta'],g['is_disconnected']) for g in d['games']])"
+          done
+          for path in leaderboard "leaderboard?limit=30" bots?limit=50 "bots?sort=rating&limit=40" stats announcements news; do
+            echo "=== /$path"
+            curl -s -A "mahjong-dojo/1.0" "https://api.riichi.dev/api/v1/$path" | head -c 6000; echo
           done
