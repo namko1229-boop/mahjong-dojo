@@ -12,18 +12,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Latest viewer release
+      - name: Models and license
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/nanomena/miai-riichi-viewer/releases --jq '.[0:3][]|{tag_name,name,published_at,assets:[.assets[]|{name,size}]}'
-          gh api repos/nanomena/miai-riichi-viewer/releases --jq '.[0].body' | head -80
-          url=$(gh api repos/nanomena/miai-riichi-viewer/releases --jq '[.[0].assets[]|select(.name|endswith("linux-x64.tar.gz"))][0].browser_download_url')
-          echo "url=$url"
-          mkdir -p /tmp/viewer && curl -sL "$url" | tar -xz -C /tmp/viewer
-          cd /tmp/viewer && find . -maxdepth 4 \( -iname '*licen*' -o -iname '*terms*' -o -iname '*.safetensors' -o -iname '*.mikiri' -o -iname '*model*' \) -printf '%s\t%p\n' | head -60
-          for f in $(find . -iname '*model*licen*' -o -iname '*weights*' -o -path '*models*' -iname '*.md' -o -path '*models*' -iname '*.txt' | head -10); do echo "=== $f"; head -c 4000 "$f"; echo; done
-          find . -path '*models*' -type f -printf '%s\t%p\n' | head -30
+          gh release download 0.91.build261217 -R nanomena/miai-riichi-viewer -p MODEL-LICENSE.txt -D /tmp/lic
+          cat /tmp/lic/MODEL-LICENSE.txt
+          gh api repos/nanomena/mikiri/releases/tags/v2612 --jq '{name,body,assets:[.assets[]|{name,size}]}'
+          mkdir -p /tmp/models
+          gh release download v2612 -R nanomena/mikiri -p '*4p*' -D /tmp/models || true
+          ls -la /tmp/models
       - name: Build Mikiri
         run: |
           git clone --depth 1 --branch v2612 https://github.com/nanomena/mikiri.git /tmp/mikiri
@@ -33,7 +31,7 @@ jobs:
           lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | cut -c1-200
       - name: Review one game
         run: |
-          m=$(find /tmp/viewer -name 'riichi-4p-2612*.safetensors' -not -name '*-H-*' | head -1)
+          m=$(find /tmp/models -type f -name '*4p*' -not -name '*-H-*' | head -1)
           echo "model=$m"; ls -la "$m"
           cli=$(find /tmp/mikiri/build -name mikiri-cli -type f | head -1)
           python tools/miai_probe.py "$cli" "$m" B
