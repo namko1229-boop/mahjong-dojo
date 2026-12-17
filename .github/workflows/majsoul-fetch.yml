@@ -1,0 +1,68 @@
+name: 雀魂の牌譜を取り込む
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: '雀魂の牌譜URL'
+        required: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: majsoul-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    # 持ち主が立てた「雀魂牌譜」の投稿か、手動実行のときだけ動く
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '雀魂牌譜') && github.event.issue.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install
+        run: npm install --no-save --no-package-lock ws@8 protobufjs@7 > /dev/null
+      - name: Read URL
+        id: u
+        env:
+          BODY: ${{ github.event.issue.body }}
+          TITLE: ${{ github.event.issue.title }}
+          INPUT: ${{ github.event.inputs.url }}
+        run: |
+          url=$(printf '%s\n%s\n%s' "$INPUT" "$TITLE" "$BODY" | grep -oE 'paipu=[^&[:space:]#]+' | head -1)
+          [ -n "$url" ] || url=$(printf '%s' "$INPUT")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          key=$(node -e "console.log(require('./tools/majsoul/convert').paipuId(process.argv[1]))" "$url")
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "URL: $url / key: $key"
+      - name: Fetch
+        id: f
+        env:
+          MS_UID: ${{ secrets.MS_UID }}
+          MS_TOKEN: ${{ secrets.MS_TOKEN }}
+          MS_DEVICE_ID: ${{ secrets.MS_DEVICE_ID }}
+        run: node tools/majsoul/fetch.js "${{ steps.u.outputs.url }}" /tmp/paipu.json 2>&1 | tee /tmp/log.txt
+      - name: Save to branch mine
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git fetch origin mine:mine 2>/dev/null && git worktree add /tmp/mine mine || { git worktree add --detach /tmp/mine && cd /tmp/mine && git checkout --orphan mine && git rm -rfq . && cd -; }
+          cp /tmp/paipu.json "/tmp/mine/${{ steps.u.outputs.key }}.json"
+          cd /tmp/mine && git add -A && git commit -qm "雀魂の牌譜 ${{ steps.u.outputs.key }}" && git push -q origin mine
+      - name: Report
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f /tmp/paipu.json ]; then msg="取り込みました。麻雀AI道場の②に戻ると、自動で読み込まれます。"; else msg="取り込めませんでした。$(tail -5 /tmp/log.txt 2>/dev/null)"; fi
+          gh issue comment ${{ github.event.issue.number }} -R "$GITHUB_REPOSITORY" --body "$msg"
+          gh issue close ${{ github.event.issue.number }} -R "$GITHUB_REPOSITORY"

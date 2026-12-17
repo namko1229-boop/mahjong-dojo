@@ -856,14 +856,34 @@ $('#aicards').addEventListener('click',async e=>{const a=e.target.closest('a[dat
   if(await copyText(v))$('#toast').textContent=`牌譜をコピーしました。${AIS[a.dataset.i].n} のページで貼り付けてください。`});
 $('#mine').value=store.get('mine','');
 $('#minefile').addEventListener('change',async()=>{const f=$('#minefile').files[0];if(!f)return;$('#mine').value=await gunzipText(await f.arrayBuffer());$('#load2').click()});
+/* 雀魂の牌譜：GitHub の計算機（取り出し用アカウント）で取り出して、mine ブランチに置いたものを読む */
+const MJS_REPO='namko1229-boop/mahjong-dojo';
+function mjsKey(u){const m=String(u).match(/paipu=([^&\s#]+)/);let id=(m?m[1]:String(u)).trim().split('_')[0];if(/^\d{6}-[0-9a-f]{8}-/.test(id))return id;let o='';for(let i=0;i<id.length;i++){const c=id.charCodeAt(i);let x=-1;if(c>=48&&c<58)x=c-48;else if(c>=97&&c<123)x=c-87;if(x<0){o+=id[i];continue}x=(x+55-i)%36;o+=x<10?String.fromCharCode(x+48):String.fromCharCode(x+87)}return o}
+async function mjsTry(key){try{const r=await fetch(`https://raw.githubusercontent.com/${MJS_REPO}/mine/${encodeURIComponent(key)}.json?t=${Date.now()}`,{cache:'no-store'});if(!r.ok)return null;return await r.json()}catch(e){return null}}
+function mjsShow(j,st,view){const ev=j.events.slice();const sg=ev.find(e=>e.type==='start_game');if(sg)sg.rule={disp:j.east?'東風':'半荘南'};
+  st.textContent=`雀魂の牌譜を読み込みました（${j.names.join('・')}）。下の「Miai でこの牌譜を検討する」で検討できます。`;
+  const viewer=renderView(view,{text:ev.map(e=>JSON.stringify(e)).join('\n'),names:j.names,title:'自分の牌譜（雀魂）'});
+  if(window.mmSetLog)mmSetLog(ev,j.names,viewer)}
+let mjsTimer=null;
+async function mjsImport(url,st,view){
+  clearTimeout(mjsTimer);const key=mjsKey(url);
+  st.textContent='取り込み済みか確かめています…';
+  const have=await mjsTry(key);if(have){mjsShow(have,st,view);return}
+  const issue=`https://github.com/${MJS_REPO}/issues/new?title=${encodeURIComponent('雀魂牌譜 '+key.slice(0,13))}&body=${encodeURIComponent(url)}`;
+  st.innerHTML='雀魂の牌譜を、GitHub の計算機（取り出し用アカウント）で取り出します。<br>下のボタンで GitHub の投稿画面が開くので、そのまま<b>「Create（作成）」</b>を押してください。1〜2分で取り込まれ、このページが自動で読み込みます。';
+  view.innerHTML=`<div class="row"><a class="btn go" href="${esc(issue)}" target="_blank" rel="noopener" id="mjsGo">GitHub で取り込みを始める</a><span class="note" id="mjsWait"></span></div>
+    <p class="note" style="margin-top:8px">うまくいかないときは、Miai のサイト（riichi.miai.moe）で検討して、その結果のURL（https://riichi.miai.moe/r/〜）をここに貼っても取り込めます。</p>`;
+  let n=0;const poll=async()=>{if(!document.body.contains(view)||!$('#mjsWait'))return;n++;const j=await mjsTry(key);
+    if(j){mjsShow(j,st,view);return}
+    const w=$('#mjsWait');if(w)w.textContent=n<3?'':`取り込みを待っています…（${n*10}秒）`;
+    if(n<60)mjsTimer=setTimeout(poll,10000);else if(w)w.textContent='時間がかかっています。GitHub の投稿のコメントに、失敗の理由が書かれていないか見てください。'};
+  $('#mjsGo').addEventListener('click',()=>{n=0;clearTimeout(mjsTimer);mjsTimer=setTimeout(poll,15000)});
+}
 $('#load2').addEventListener('click',()=>{
   const v=$('#mine').value.trim(),st=$('#minest'),view=$('#view2');view.innerHTML='';
   if(v.length<20000)store.set('mine',v);
   if(!v){st.textContent='牌譜を貼ってください。';return}
-  if(/mahjongsoul|maj-soul|majsoul/i.test(v)&&/paipu=/.test(v)){
-    st.innerHTML='雀魂の牌譜は、雀魂にログインしないと取り出せないため、このページだけでは読み込めません。<b>Miai のサイトを中継に使います。</b><br>① 下のボタンで URL をコピーして Miai を開き、貼り付けて検討します（1〜2分）。<br>② 終わったら、そのページの URL（https://riichi.miai.moe/r/〜）をここに貼って「読み込む」を押してください。牌譜を取り込み、このページの Miai（A・B・C）で検討できます。';
-    view.innerHTML='<a class="btn go" id="mjsGo" href="https://riichi.miai.moe/" target="_blank" rel="noopener">URLをコピーして Miai を開く</a>';
-    $('#mjsGo').addEventListener('click',()=>copyText(v));return}
+  if(/mahjongsoul|maj-soul|majsoul/i.test(v)&&/paipu=/.test(v)){mjsImport(v,st,view);return}
   const rid=/riichi\.miai\.moe/.test(v)?mrId(v):null;
   if(rid){st.textContent='Miai の検討結果から牌譜を読み込んでいます…';
     (async()=>{try{const r=await fetch('https://riichi.miai.moe/api/reviews/'+rid);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const rv=j.review||j;
