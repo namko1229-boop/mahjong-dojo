@@ -1,0 +1,60 @@
+name: ④をMiaiで検討
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: '1つの分割で読む対局数の上限（0は全部）'
+        default: '0'
+
+permissions:
+  contents: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        bot: [A, B, C]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Mikiri CLI
+        run: |
+          git clone --depth 1 --branch v2612 https://github.com/nanomena/mikiri.git /tmp/mikiri
+          cmake -S /tmp/mikiri -B /tmp/mikiri/build -DCMAKE_BUILD_TYPE=Release -DMIKIRI_ENABLE_NATIVE_ARCH=ON > /dev/null
+          cmake --build /tmp/mikiri/build -j 4 > /dev/null
+      - name: Review
+        run: |
+          python tools/miai_review.py --cli /tmp/mikiri/build/mikiri-cli --model models/riichi-4p-2612.safetensors \
+            --bot ${{ matrix.bot }} --shard ${{ matrix.shard }} --shards 10 --limit "${{ github.event.inputs.limit }}" \
+            --out part-${{ matrix.bot }}-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.bot }}-${{ matrix.shard }}
+          path: part-${{ matrix.bot }}-${{ matrix.shard }}.json
+  merge:
+    needs: review
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Merge
+        run: python tools/miai_review_merge.py A B C
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/miai-review-*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "④の検討を Miai（A・B・C）で作り直し"
+          git pull --rebase && git push
