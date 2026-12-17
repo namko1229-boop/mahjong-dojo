@@ -1,0 +1,39 @@
+name: Miai の動作確認
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Latest viewer release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/nanomena/miai-riichi-viewer/releases --jq '.[0:3][]|{tag_name,name,published_at,assets:[.assets[]|{name,size}]}'
+          gh api repos/nanomena/miai-riichi-viewer/releases --jq '.[0].body' | head -80
+          url=$(gh api repos/nanomena/miai-riichi-viewer/releases --jq '[.[0].assets[]|select(.name|endswith("linux-x64.tar.gz"))][0].browser_download_url')
+          echo "url=$url"
+          mkdir -p /tmp/viewer && curl -sL "$url" | tar -xz -C /tmp/viewer
+          cd /tmp/viewer && find . -maxdepth 4 \( -iname '*licen*' -o -iname '*terms*' -o -iname '*.safetensors' -o -iname '*.mikiri' -o -iname '*model*' \) -printf '%s\t%p\n' | head -60
+          for f in $(find . -iname '*model*licen*' -o -iname '*weights*' -o -path '*models*' -iname '*.md' -o -path '*models*' -iname '*.txt' | head -10); do echo "=== $f"; head -c 4000 "$f"; echo; done
+          find . -path '*models*' -type f -printf '%s\t%p\n' | head -30
+      - name: Build Mikiri
+        run: |
+          git clone --depth 1 --branch v2612 https://github.com/nanomena/mikiri.git /tmp/mikiri
+          cmake -S /tmp/mikiri -B /tmp/mikiri/build -DCMAKE_BUILD_TYPE=Release -DMIKIRI_ENABLE_NATIVE_ARCH=ON > /dev/null
+          cmake --build /tmp/mikiri/build -j 4 > /dev/null
+          ls -la /tmp/mikiri/build | head -20
+          lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | cut -c1-200
+      - name: Review one game
+        run: |
+          m=$(find /tmp/viewer -name 'riichi-4p-2612*.safetensors' -not -name '*-H-*' | head -1)
+          echo "model=$m"; ls -la "$m"
+          cli=$(find /tmp/mikiri/build -name mikiri-cli -type f | head -1)
+          python tools/miai_probe.py "$cli" "$m" B
