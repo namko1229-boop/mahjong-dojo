@@ -316,6 +316,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .miai-sw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.miai-sw::before{content:'Miai';font-weight:700;font-size:.9em;margin-right:2px}
 .miai-sw .chip small{font-size:.75em;margin-left:4px;opacity:.8}
 .nz-wait{margin:4px 0}
+.nz-miss li.mm-bad{border-left:4px solid var(--red)}
 .dr-free{margin:4px 0;font-size:.92em;min-height:1.4em;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .dr-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.dr-bar .rules-switch{margin:0}
 .dr-facts{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:.92em}
@@ -376,10 +377,11 @@ table.mr td.hi{color:var(--red);font-weight:700}
       <input type="file" id="minefile" accept=".json,.jsonl,.gz,.txt">
       <button class="btn go" id="load2">読み込む</button>
     </div>
-    <p class="note" id="minest">雀魂URLは Miai への受け渡しに使います。天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生できます。</p>
+    <p class="note" id="minest">天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生し、このブラウザ内の Miai で1手ずつ検討できます。雀魂URLは、下の Miai のサイトで検討するときに使います。</p>
   </div>
-  <h2 style="margin-top:22px">Miai で検討する</h2>
-  <p class="note">Miai のサイトはページへの埋め込みができないため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。雀魂の玉の間なら、モードは「バランス」がおすすめです。</p>
+  <div class="felt" id="mmBox" hidden style="margin-top:16px"></div>
+  <h2 style="margin-top:22px">Miai のサイトで検討する（雀魂URL向け）</h2>
+  <p class="note">雀魂の牌譜URLは、このページでは読み込めません。Miai のサイトはページへの埋め込みができないため、牌譜をコピーして別タブで開きます。開いた先で貼り付けてください。雀魂の玉の間なら、モードは「バランス」がおすすめです。</p>
   <div class="aicards" id="aicards"></div>
   <p class="toast" id="toast" aria-live="polite"></p>
   <div class="view" id="view2"></div>
@@ -635,6 +637,8 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <script src="js/miai-review.js?v=20261208b"></script>
 <script src="js/tiles.js"></script>
 <script src="js/miai.js?v=20261217a"></script>
+<script src="js/tenhou2mjai.js?v=20261217a"></script>
+<script src="js/myreview.js?v=20261217a"></script>
 <script src="js/trace.js?v=20261217a"></script>
 <script src="js/drill.js?v=20261217a"></script>
 <script>
@@ -855,9 +859,17 @@ $('#load2').addEventListener('click',()=>{
   if(v.length<20000)store.set('mine',v);
   if(!v){st.textContent='牌譜を貼ってください。';return}
   if(/mahjongsoul|maj-soul|majsoul/i.test(v)&&/paipu=/.test(v)){st.textContent='雀魂の牌譜URLです。下のAIカードから各AIで検討できます（このページでの再生には天鳳形式かMJAI形式が必要です）。';return}
-  if(v.startsWith('{')){try{const j=JSON.parse(v);if(!j.log)throw 0;st.textContent='天鳳形式を読み込みました。';
-      view.innerHTML=`<div class="board"><iframe title="天鳳ビューア" src="${esc('https://tenhou.net/5/#json='+encodeURIComponent(v))}"></iframe></div>`;}catch(e){st.textContent='JSONとして読めませんでした。'}return}
-  if(/"start_kyoku"/.test(v)){st.textContent='MJAI形式を読み込みました。';renderView(view,{text:v,names:[],title:'自分の牌譜'});return}
+  if(v.startsWith('{')){let j;try{j=JSON.parse(v);if(!j.log)throw 0}catch(e){st.textContent='JSONとして読めませんでした。';return}
+    let conv;try{conv=tenhouToMjai(j)}catch(e){st.textContent='天鳳形式を読み込みました（Miai での検討には変換できませんでした：'+e.message+'）。';
+      view.innerHTML=`<div class="board"><iframe title="天鳳ビューア" src="${esc('https://tenhou.net/5/#json='+encodeURIComponent(v))}"></iframe></div>`;return}
+    st.textContent='天鳳形式を読み込みました。下の「Miai でこの牌譜を検討する」で検討できます。';
+    const viewer=renderView(view,{text:conv.events.map(e=>JSON.stringify(e)).join('\n'),names:conv.names,title:'自分の牌譜'});
+    if(window.mmSetLog)mmSetLog(conv.events,conv.names,viewer);return}
+  if(/"start_kyoku"/.test(v)){let ev;try{ev=v.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>JSON.parse(l))}catch(e){st.textContent='MJAI形式として読めませんでした。';return}
+    const sg=ev.find(e=>e.type==='start_game');const names=(sg&&sg.names)||[];
+    st.textContent='MJAI形式を読み込みました。下の「Miai でこの牌譜を検討する」で検討できます。';
+    const viewer=renderView(view,{text:v,names,title:'自分の牌譜'});
+    if(window.mmSetLog)mmSetLog(ev,names,viewer);return}
   st.textContent='形式を判定できませんでした。雀魂URL・天鳳JSON・MJAIのどれかを貼ってください。';
 });
 
