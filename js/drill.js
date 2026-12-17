@@ -33,6 +33,7 @@
     const done = L.filter(q => A[q.id]), ok = done.filter(q => A[q.id].ok);
     const chip = (attr, v, lab, on) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${on}">${esc(lab)}</button>`;
     return `<div class="dr-bar"><div class="rules-switch">${chip('kind', 'riichi', 'リーチ判断', kind === 'riichi')}${chip('kind', 'push', '押し引き', kind === 'push')}</div>
+      <div class="rules-switch" style="align-items:center">${window.Miai ? Miai.botSwitchHTML() : ''}</div>
       <div class="rules-switch">${chip('bot', 'all', 'すべて', bot === 'all')}${Object.keys(SLUG).map(b => chip('bot', b, b, bot === b)).join('')}</div>
       <p class="note" style="margin:0">全${L.length}問・解いた ${done.length}問・AIと一致 ${ok.length}問${done.length ? `（${Math.round(100 * ok.length / done.length)}%）` : ''}
       ${done.length ? ' <button class="linkish" id="drReset">最初から解き直す</button>' : ''}</p></div>`;
@@ -82,7 +83,7 @@
     const q = cur, a = A[q.id];
     let ask, hand, side;
     if (q.kind === 'riichi') {
-      hand = handHTML(q, { mark: (p, i, tiles) => i === tiles.lastIndexOf(q.cut) ? 'cut' : '' });
+      hand = handHTML(q, { click: !!a, mark: (p, i, tiles) => i === tiles.lastIndexOf(q.cut) ? 'cut' : '' });
       ask = `<p class="nz-q">${esc(tj(q.cut))}を切ると聴牌。リーチする？</p><div class="nz-acts"><button class="btn" data-a="reach" ${a ? 'disabled' : ''}>リーチ</button><button class="btn sub" data-a="dama" ${a ? 'disabled' : ''}>ダマ</button></div>`;
       const yaku = [q.tanyao ? '断么九' : '', ...q.yakuhai.map(y => '役牌 ' + tj(y))].filter(Boolean).join('・') || 'なし（リーチしないと和了れない）';
       side = `<div class="nz-card">${tagsHTML(q)}
@@ -90,7 +91,7 @@
         <p class="note">${esc(q.bot)} の対局です。リーチかダマかを選んでください。</p></div>`;
     } else {
       const rs = q.riichers.map(r => REL[r.rel]).join('・');
-      hand = handHTML(q, { click: !a, mark: p => a ? markPush(q, p, a) : '' });
+      hand = handHTML(q, { click: true, mark: p => a ? markPush(q, p, a) : '' });
       ask = `<p class="nz-q">${esc(rs)}がリーチ中。何を切る？</p>`;
       side = `<div class="nz-card">${tagsHTML(q)}
         <p class="dr-facts"><span>自分の手：<b>${q.shanten === 0 ? '聴牌' : '1向聴'}</b></span></p>
@@ -99,10 +100,70 @@
     box.innerHTML = head() + `<div class="nz-main"><div class="nz-wrap">${boardOf(q, hand, ask)}</div><div class="nz-side" id="drSide">${side}</div></div>`;
     bindHead();
     box.querySelectorAll('.nz-board [data-a]').forEach(b => b.addEventListener('click', () => answer(b.dataset.a)));
-    if (q.kind === 'push' && !a) box.querySelectorAll('.nz-board [data-t]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); answer(b.dataset.t); }));
+    box.querySelectorAll('.nz-board [data-t]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); if (!ans()[q.id] && q.kind === 'push') answer(b.dataset.t); else if (ans()[q.id]) freeTile(q, b.dataset.t); }));
+    miaiOf(q);
     if (a) showRes();
   }
 
+
+  /* ---------- Miai（ブラウザ内）で評価 ---------- */
+  const mres = new Map();
+  const mk = q => q.id + '|' + (window.Miai ? Miai.bot : '');
+  function miaiOf(q) {
+    if (!window.Miai || !q.ev) return null;
+    const k = mk(q);
+    if (!mres.has(k)) {
+      const p = Miai.evalAt(q.ev, q.ev.length - 1, q.seat).then(r => {
+        const x = { dahai: {}, reach: {}, list: [] };
+        (r.top_k || []).forEach(t => {
+          if (t.kind === 'dahai') x.dahai[base(t.tile)] = (x.dahai[base(t.tile)] || 0) + t.prob * 100;
+          else if (t.kind === 'reach') x.reach[base(t.tile)] = (x.reach[base(t.tile)] || 0) + t.prob * 100;
+        });
+        x.done = true; p.v = x; return x;
+      });
+      p.catch(() => mres.delete(k));
+      mres.set(k, p);
+    }
+    return mres.get(k);
+  }
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const fmt = p => p == null ? '—' : p < 0.1 ? '<0.1%' : p.toFixed(1) + '%';
+  const bar = (lab, p, tags) => `<div class="nz-cand"><span class="lab">${lab}${tags || ''}</span><span class="pct">${fmt(p)}</span><span class="bar"><i style="width:${Math.round(p || 0)}%"></i></span></div>`;
+  function miaiInner(q, x) {
+    const a = ans()[q.id] || {};
+    if (q.kind === 'riichi') {
+      const cut = base(q.cut);
+      const pr = sum(x.reach), pd = x.dahai[cut] || 0, po = Math.max(0, 100 - pr - pd);
+      const tg = (k) => `${q.act === k ? `<b class="ai">${esc(q.bot)}</b>` : ''}${a.a === k ? '<b class="me">あなた</b>' : ''}`;
+      return bar('<span>リーチ</span>', pr, tg('reach')) + bar(`<span>ダマ（${esc(tj(q.cut))}切り）</span>`, pd, tg('dama')) + (po >= 1 ? bar('<span>聴牌を取らない・他の牌</span>', po, '') : '');
+    }
+    const all = Object.entries(x.dahai).sort((u, v) => v[1] - u[1]);
+    const top = all.slice(0, 4);
+    const you = a.a ? base(a.a) : null;
+    if (you && !top.some(([t]) => t === you)) top.push([you, x.dahai[you] || 0]);
+    return top.map(([t, p]) => bar(`${T(t, { w: 22 })}<span>${esc(tj(t))}</span>`, p, `${t === base(q.played) ? `<b class="ai">${esc(q.bot)}</b>` : ''}${t === you ? '<b class="me">あなた</b>' : ''}`)).join('');
+  }
+  function miaiBlock(q) {
+    if (!window.Miai || !q.ev) return '';
+    const p = miaiOf(q);
+    const head = `<p class="note" style="margin:6px 0 2px"><b>Miai ${Miai.bot}（${Miai.BOTS[Miai.bot]}）</b>がそれぞれを選ぶ確率</p>`;
+    const body = p && p.v ? miaiInner(q, p.v) : '<p class="note nz-wait">Miai が計算中…<span class="nz-mst"></span></p>';
+    if (p && !p.v) p.then(x => { const el = document.getElementById('drMiai'); if (el && el.dataset.q === q.id && el.dataset.b === Miai.bot) el.innerHTML = miaiInner(q, x); }, err => { const el = document.getElementById('drMiai'); if (el) el.innerHTML = `<p class="note">Miai の計算に失敗しました：${esc(err.message || err)}</p>`; });
+    return head + `<div id="drMiai" data-q="${esc(q.id)}" data-b="${Miai.bot}">${body}</div>
+      <p class="note" style="margin:4px 0">手牌の牌を押すと、その牌を切ったときの Miai の評価が見られます（自由に何切る）。</p><p class="dr-free" id="drFree"></p>`;
+  }
+  function freeTile(q, p) {
+    const el = document.getElementById('drFree'); if (!el) return;
+    const pr = miaiOf(q); if (!pr) return;
+    el.innerHTML = 'Miai が計算中…';
+    pr.then(x => {
+      const b = base(p);
+      const all = Object.entries(x.dahai).concat(Object.entries(x.reach).map(([t, v]) => ['R' + t, v])).sort((u, v) => v[1] - u[1]);
+      const rank = all.findIndex(([t]) => t === b) + 1;
+      const d = x.dahai[b], r = x.reach[b];
+      el.innerHTML = `${T(p, { w: 22 })} <b>${esc(tj(p))}</b> を切る：Miai ${fmt(d || 0)}${rank ? `（候補の${rank}位）` : '（候補の上位8つに入っていません）'}${r ? `／リーチして切る：${fmt(r)}` : ''}`;
+    });
+  }
   function catOf(q, p) { return q.kinds[base(p)] || ''; }
   function isSafe(q, p) { return catOf(q, p) === '現物'; }
   function markPush(q, p, a) {
@@ -129,11 +190,8 @@
       const J = { reach: 'リーチ', dama: 'ダマ' };
       const yk = (q.tanyao || q.yakuhai.length) ? '役あり' : '役なし', dk = q.dora <= 0 ? '0' : q.dora === 1 ? '1' : '2+';
       const rr = R && R.ai && R.ai.riichi || {};
-      const m = q.mortal;
       html = `<p class="verdict ${a.ok ? 'ok' : 'ng'}">${a.ok ? `正解！ ${esc(q.bot)} も${J[q.act]}でした。` : `${esc(q.bot)} は${J[q.act]}でした。`}</p>
-        <div class="nz-cand"><span class="lab"><span>リーチ</span>${q.act === 'reach' ? `<b class="ai">${esc(q.bot)}</b>` : ''}${a.a === 'reach' ? '<b class="me">あなた</b>' : ''}</span><span class="pct">${m.reach.toFixed(0)}%</span><span class="bar"><i style="width:${Math.round(m.reach)}%"></i></span></div>
-        <div class="nz-cand"><span class="lab"><span>ダマ</span>${q.act === 'dama' ? `<b class="ai">${esc(q.bot)}</b>` : ''}${a.a === 'dama' ? '<b class="me">あなた</b>' : ''}</span><span class="pct">${m.dama.toFixed(0)}%</span><span class="bar"><i style="width:${Math.round(m.dama)}%"></i></span></div>
-        <p class="note" style="margin:4px 0">数字は Mortal-S42 がこの場面でそれぞれを選ぶ確率です。</p>
+        ${miaiBlock(q)}
         <p class="note" style="margin:8px 0 2px"><b>${esc(q.bot)} が似た場面でリーチした割合</b>（500半荘の集計）</p>
         <ul class="dr-stats"><li>${yk}・ドラ${dk === '2+' ? '2枚以上' : dk + '枚'}：${pct(rr[`役×ドラ|${yk}|${dk}`])}</li>
           <li>${q.shape}・${tbJ(q.turn)}：${pct(rr[`待ち×巡目|${q.shape}|${tb(q.turn)}`])}</li>
@@ -151,10 +209,9 @@
       const order = Object.keys(groups).sort((x, y) => rank(x) - rank(y));
       const hit = q.riichers.some(r => r.waits.includes(base(you)));
       const hitAI = q.riichers.some(r => r.waits.includes(base(ai)));
-      const mt = q.mortal.top.map(([t, p]) => `<div class="nz-cand"><span class="lab">${T(t, { w: 22 })}<span>${esc(tj(t))}</span>${base(t) === base(ai) ? `<b class="ai">${esc(q.bot)}</b>` : ''}${base(t) === base(you) ? '<b class="me">あなた</b>' : ''}</span><span class="pct">${p.toFixed(1)}%</span><span class="bar"><i style="width:${Math.round(p)}%"></i></span></div>`).join('');
       html = `<p class="verdict ${a.ok ? 'ok' : a.close ? 'ok' : 'ng'}">${verdict}</p>
         <p class="note" style="margin:2px 0 6px">あなた：${esc(tj(you))}（${esc(youCat)}）${hit ? ' <b style="color:#c0392b">← 当たり牌でした</b>' : ''}／${esc(q.bot)}：${esc(tj(ai))}（${esc(aiCat)}）${hitAI ? ' <b style="color:#c0392b">← 当たり牌でした</b>' : ''}</p>
-        ${mt}<p class="note" style="margin:4px 0">数字は Mortal-S42 がこの牌を選ぶ確率です（上位3つ）。</p>
+        ${miaiBlock(q)}
         <p class="note" style="margin:8px 0 2px"><b>手牌の安全度</b>（リーチ者から見て）</p>
         <ul class="dr-stats">${order.map(g => `<li>${esc(g)}：${groups[g].map(t => `<span class="dr-tl">${T(t, { w: 18 })}</span>`).join('')}</li>`).join('')}</ul>
         <p class="note" style="margin:8px 0 2px"><b>リーチ者の手牌</b></p>
@@ -187,4 +244,5 @@
   });
 
   window.drOpen = async function () { await load(); render(); };
+  window.addEventListener('miaibot', () => { if (document.getElementById('drMiai')) { if (cur) cur._shown = true; render(); } });
 })();

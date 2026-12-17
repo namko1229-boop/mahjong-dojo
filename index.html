@@ -316,6 +316,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .miai-sw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.miai-sw::before{content:'Miai';font-weight:700;font-size:.9em;margin-right:2px}
 .miai-sw .chip small{font-size:.75em;margin-left:4px;opacity:.8}
 .nz-wait{margin:4px 0}
+.dr-free{margin:4px 0;font-size:.92em;min-height:1.4em;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .dr-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.dr-bar .rules-switch{margin:0}
 .dr-facts{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:.92em}
 .dr-stats{margin:2px 0 4px;padding-left:1.2em;font-size:.9em}.dr-stats li{margin:2px 0}
@@ -622,7 +623,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p7" role="tabpanel" aria-labelledby="t7">
   <div class="rv-head">
     <h2>判断ドリル</h2>
-    <p class="note">手本の3人（Miai B・Laoda・我做了错饭）の対局から、判断が分かれやすい場面だけを抜き出して出題します。⑥のなぞりに入っていない半荘から作っています。「リーチ判断」は面前で聴牌したときにリーチかダマか、「押し引き」は他家リーチを受けた1向聴・聴牌の手で何を切るかを選びます。答え合わせでは、そのAIの実際の選択、Mortal-S42 の確率、500半荘の集計での似た場面の傾向、リーチ者の手牌と局の結果を出します。答えはこのブラウザに保存されます。</p>
+    <p class="note">手本の3人（Miai B・Laoda・我做了错饭）の対局から、判断が分かれやすい場面だけを抜き出して出題します。⑥のなぞりに入っていない半荘から作っています。「リーチ判断」は面前で聴牌したときにリーチかダマか、「押し引き」は他家リーチを受けた1向聴・聴牌の手で何を切るかを選びます。答え合わせでは、そのAIの実際の選択、最新の Miai がこのブラウザ内で計算した確率（A・B・Cの設定を切り替えられます）、500半荘の集計での似た場面の傾向、リーチ者の手牌と局の結果を出します。答えたあとは手牌の牌を押すと、その牌を切ったときの Miai の評価が見られます。答えはこのブラウザに保存されます。</p>
   </div>
   <div id="drBox"><p class="note">読み込み中…</p></div>
 </section>
@@ -635,7 +636,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <script src="js/tiles.js"></script>
 <script src="js/miai.js?v=20261217a"></script>
 <script src="js/trace.js?v=20261217a"></script>
-<script src="js/drill.js?v=20261210b"></script>
+<script src="js/drill.js?v=20261217a"></script>
 <script>
 {
 /* ===== 共通 ===== */
