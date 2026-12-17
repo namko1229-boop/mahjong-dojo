@@ -28,6 +28,7 @@ jobs:
           cd /tmp/mikiri/bindings/web
           npm install --no-save typescript@5.7 @types/node > /dev/null
           npx tsc -p tsconfig.build.json
+          sed -i "s/^emcc -std=c++17/em++ -std=c++17/" build_wasm.sh
           bash build_wasm.sh
           ls -la dist wgsl
       - name: Download model
