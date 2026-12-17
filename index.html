@@ -346,7 +346,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <button class="tab" role="tab" id="t1" aria-selected="true" aria-controls="p1">① 強いAIの牌譜を追う</button>
   <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">② 自分の牌譜をAIで検討</button>
   <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 打ち筋を比べる</button>
-  <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Mortalと比べる</button>
+  <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Miai・Mortalと比べる</button>
   <button class="tab" role="tab" id="t5" aria-selected="false" aria-controls="p5">⑤ 悪手の復習</button>
   <button class="tab" role="tab" id="t6" aria-selected="false" aria-controls="p6">⑥ AI牌譜なぞり</button>
   <button class="tab" role="tab" id="t7" aria-selected="false" aria-controls="p7">⑦ 判断ドリル</button>
@@ -577,7 +577,9 @@ table.mr td.hi{color:var(--red);font-weight:700}
       <div id="featTables"></div>
     </div>
     <div class="combo" id="s42box">
-      <h3>自動検討：Mortal-S42 との乖離</h3>
+      <h3>自動検討：判定AIとの乖離（最新の Miai／Mortal-S42）</h3>
+      <p class="note">判定に使うAIを選べます。Miai（A＝トップ重視・B＝バランス・C＝ラス回避）は、2026年12月に公開された最新モデル（riichi-4p-2612）で同じ対局を1手ずつ検討し直したものです。Miai には Mortal のような Q 値がないため、「損失」の代わりに「第一候補との確率差」を出します。</p>
+      <div class="rules-switch" id="s42src" style="margin:6px 0 8px"><button class="chip" data-src="A" aria-pressed="false">Miai A</button><button class="chip" data-src="B" aria-pressed="true">Miai B</button><button class="chip" data-src="C" aria-pressed="false">Miai C</button><button class="chip" data-src="mortal" aria-pressed="false">Mortal-S42</button></div>
       <p class="note">GitHub の計算機で、Mortal 型AI「Mortal-S42」（Hugging Face で公開されているコミュニティ版モデル）に Miai B・Laoda・zero-test2・Noob-bot の対局を1手ずつ検討させた結果です。Noob-bot は一致率が9割を超え、Mortal-S42 とほぼ同じ打ち方をしています（Mortal 系のモデルを使っている可能性があります）。公式サイト（mjai.ekyu.moe）のモデルとは別物です。基準として、同じ卓にいた相手ボットの数値も卓ごとに並べます（zero-test2 の卓には、通信が切れてツモ切りになったボットの判断も含まれるため、相手の一致率が低めに出ます）。</p>
       <button class="btn go" id="s42load">結果を表示する</button>
       <div id="s42out"></div>
@@ -1013,11 +1015,14 @@ function showManualCopy(text){
 const ACT=i=>i<=33?(i>=27?'東南西北白發中'[i-27]:(i%9+1)+'萬筒索'[Math.floor(i/9)]):i<=36?'赤5'+'萬筒索'[i-34]:['リーチ','チー（鳴いた牌が最小）','チー（嵌張）','チー（鳴いた牌が最大）','ポン','カン','和了','九種九牌','見送り'][i-37];
 const isCall=i=>i>=38&&i<=42;
 function s42cat(d){if(d.real===43||d.best===43)return'和了';if(d.real===37||d.best===37)return'リーチ';if(isCall(d.real)||isCall(d.best)||d.real===45||d.best===45)return'鳴き';return'打牌'}
+(()=>{const sw=$('#s42src');const paint=()=>{const v=store.get('s42src','B');sw.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===v))};paint();
+  sw.addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(!b)return;store.set('s42src',b.dataset.src);paint();if($('#s42out').innerHTML)$('#s42load').click()})})();
 $('#s42load').addEventListener('click',async e=>{
   const out=$('#s42out');out.innerHTML='<p class="note">読み込んでいます…</p>';
-  let R;try{const r=await fetch('data/mortal-s42.json',{cache:'no-store'});if(!r.ok)throw 0;R=await r.json()}catch(err){out.innerHTML='<p class="note">まだ検討結果がありません。GitHub の計算機での検討が終わると表示されます。</p>';return}
+  const SRC=store.get('s42src','B'),isM=SRC!=='mortal',AIN=isM?`Miai ${SRC}`:'Mortal';
+  let R;try{const r=await fetch(isM?`data/miai-review-${SRC}.json`:'data/mortal-s42.json',{cache:'no-store'});if(!r.ok)throw 0;R=await r.json()}catch(err){out.innerHTML=`<p class="note">${isM?'Miai での検討結果はまだありません。GitHub の計算機での検討が終わると表示されます。':'まだ検討結果がありません。'}</p>`;return}
   const G=R.games;const ALL=R.rows?R.rows.map(r=>{const o={};R.cols.forEach((c,i)=>o[c]=r[i]);o.k=R.kyoku[o.k];return o}):R.decisions;const D=ALL.filter(d=>d.n>1&&!d.u&&!d.me);
-  const others=d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n);const groups=BOTS.filter(B=>G.some(g=>g.bot===B.n)).flatMap(B=>[B,{n:`相手（${B.n}の卓）`,f:d=>G[d.g].bot===B.n&&others(d)}]).map(x=>x.f?x:{n:x.n,f:d=>G[d.g].bot===x.n&&G[d.g].seat===d.s});
+  const BX=BOTS.filter(B=>G.some(g=>g.bot===B.n));const others=d=>!BOTS.some(B=>G[d.g].p[d.s]===B.n);const groups=BX.flatMap(B=>[B,{n:`相手（${B.n}の卓）`,f:d=>G[d.g].bot===B.n&&others(d)}]).map(x=>x.f?x:{n:x.n,f:d=>G[d.g].bot===x.n&&G[d.g].seat===d.s});
   const rowsDef=[
     {l:'全体',f:()=>true},
     {l:'打牌（2向聴以上）',f:d=>s42cat(d)==='打牌'&&d.sh>=2},
@@ -1028,21 +1033,21 @@ $('#s42load').addEventListener('click',async e=>{
     {l:'鳴き判断',f:d=>s42cat(d)==='鳴き'},
     {l:'和了判断',f:d=>s42cat(d)==='和了'}];
   const stat=ds=>{const n=ds.length;if(!n)return null;const m=ds.filter(d=>d.real===d.best).length;return {n,rate:100*m/n,ql:ds.reduce((a,d)=>a+d.ql,0)/n,bad:100*ds.filter(d=>d.pr<5).length/n}};
-  const cell=s=>s?`<td>${s.rate.toFixed(1)}%<small>${s.n}回・損失${s.ql.toFixed(3)}・悪手${s.bad.toFixed(1)}%</small></td>`:'<td>—</td>';
+  const cell=s=>s?`<td>${s.rate.toFixed(1)}%<small>${s.n}回・${isM?'確率差':'損失'}${s.ql.toFixed(3)}・悪手${s.bad.toFixed(1)}%</small></td>`:'<td>—</td>';
   const per=groups.map(gp=>D.filter(gp.f));
   const dir=ds=>{const c=ds.filter(d=>s42cat(d)==='鳴き'),r=ds.filter(d=>s42cat(d)==='リーチ');return{
     callOver:c.filter(d=>isCall(d.real)&&!isCall(d.best)).length,callUnder:c.filter(d=>!isCall(d.real)&&isCall(d.best)).length,callN:c.length,
     riichiOver:r.filter(d=>d.real===37&&d.best!==37).length,riichiUnder:r.filter(d=>d.real!==37&&d.best===37).length,riichiN:r.length}};
   const dirs=per.map(dir);
-  const nG=BOTS.map(B=>G.filter(g=>g.bot===B.n).length);
-  out.innerHTML=`<p class="note">対局数：${BOTS.map((B,i)=>`${esc(B.n)} ${nG[i]}局`).join('・')}（検討日時 ${esc(R.generated.replace('T',' ').slice(0,16))} UTC）。各欄の大きい数字は Mortal-S42 の最善手と一致した割合、小さい字は判断回数・平均Q損失（小さいほど Mortal に近い）・悪手率（Mortal がその手を選ぶ確率5%未満）です。</p>
+  const nG=BX.map(B=>G.filter(g=>g.bot===B.n).length);
+  out.innerHTML=`<p class="note">対局数：${BX.map((B,i)=>`${esc(B.n)} ${nG[i]}局`).join('・')}（検討日時 ${esc(R.generated.replace('T',' ').slice(0,16))} UTC）。判定AI：${esc(R.model||'Mortal-S42')}。各欄の大きい数字は ${AIN} の第一候補と一致した割合、小さい字は判断回数・${isM?'平均の確率差（第一候補の確率−実際の手の確率。小さいほど Miai に近い）':'平均Q損失（小さいほど Mortal に近い）'}・悪手率（${AIN} がその手を選ぶ確率5%未満）です。</p>
   <div class="scroll"><table class="cmp"><thead><tr><th>場面</th>${groups.map(gp=>`<th>${esc(gp.n)}</th>`).join('')}</tr></thead><tbody>
   ${rowsDef.map(rd=>`<tr><td>${esc(rd.l)}</td>${per.map(ds=>cell(stat(ds.filter(rd.f)))).join('')}</tr>`).join('')}
-  <tr><td>鳴きすぎ／鳴かなすぎ<small>Mortalは見送り・本人は鳴いた／その逆（鳴き判断の回数に対する割合）</small></td>${dirs.map(x=>`<td>${x.callN?(100*x.callOver/x.callN).toFixed(1)+'%／'+(100*x.callUnder/x.callN).toFixed(1)+'%':'—'}</td>`).join('')}</tr>
-  <tr><td>リーチしすぎ／ダマすぎ<small>Mortalはダマ・本人はリーチ／その逆（回数）</small></td>${dirs.map(x=>`<td>${x.riichiN?x.riichiOver+'回／'+x.riichiUnder+'回':'—'}</td>`).join('')}</tr>
+  <tr><td>鳴きすぎ／鳴かなすぎ<small>${AIN}は見送り・本人は鳴いた／その逆（鳴き判断の回数に対する割合）</small></td>${dirs.map(x=>`<td>${x.callN?(100*x.callOver/x.callN).toFixed(1)+'%／'+(100*x.callUnder/x.callN).toFixed(1)+'%':'—'}</td>`).join('')}</tr>
+  <tr><td>リーチしすぎ／ダマすぎ<small>${AIN}はダマ・本人はリーチ／その逆（回数）</small></td>${dirs.map(x=>`<td>${x.riichiN?x.riichiOver+'回／'+x.riichiUnder+'回':'—'}</td>`).join('')}</tr>
   </tbody></table></div>
-  <div class="traits">${BOTS.map((B,bi)=>{const top=per[bi*2].filter(d=>d.real!==d.best).sort((a,b)=>b.ql-a.ql).slice(0,8);
-    return `<div class="trait"><h3>${esc(B.n)}：Mortal と最も意見が分かれた場面</h3><ul>${top.map(d=>{const g=G[d.g];return `<li>${esc(g.d)} ${esc(d.k)} ${d.t+1}巡目（${d.sh===0?'聴牌':d.sh+'向聴'}${d.rr?'・他家リーチ中':''}）：本人「${esc(ACT(d.real))}」→ Mortal「${esc(ACT(d.best))}」<small class="note">（Mortal がこの手を選ぶ確率 ${d.pr>=0.01?d.pr+'%':'0.01%未満'}）</small></li>`}).join('')}</ul></div>`}).join('')}</div>`;
+  <div class="traits">${BX.map((B,bi)=>{const top=per[bi*2].filter(d=>d.real!==d.best).sort((a,b)=>b.ql-a.ql).slice(0,8);
+    return `<div class="trait"><h3>${esc(B.n)}：${AIN} と最も意見が分かれた場面</h3><ul>${top.map(d=>{const g=G[d.g];return `<li>${esc(g.d)} ${esc(d.k)} ${d.t+1}巡目（${d.sh===0?'聴牌':d.sh+'向聴'}${d.rr?'・他家リーチ中':''}）：本人「${esc(ACT(d.real))}」→ ${AIN}「${esc(ACT(d.best))}」<small class="note">（${AIN} がこの手を選ぶ確率 ${d.pr>=0.01?d.pr+'%':'0.01%未満'}）</small></li>`}).join('')}</ul></div>`}).join('')}</div>`;
 });
 /* ===== ④ Mortal 検討キット ===== */
 let kitItems=[];
