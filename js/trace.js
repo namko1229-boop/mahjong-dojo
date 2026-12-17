@@ -83,6 +83,51 @@
   const saved = () => store.get(saveKey(), { ans: {}, pos: 0 });
   function save(fn) { const s = saved(); fn(s); store.set(saveKey(), s); }
 
+
+  /* ---------- Miai（ブラウザ内）で判断を評価 ---------- */
+  const mcache = new Map(), mdone = new Map();
+  const mkey = i => G.id + '|' + i + '|' + (window.Miai ? Miai.bot : '');
+  function miaiFor(i) {
+    if (!window.Miai || !G) return null;
+    const key = mkey(i);
+    if (!mcache.has(key)) {
+      const e = G.events[i];
+      const decl = e.type === 'reach' && e.actor === G.seat;
+      const p = Miai.evalAt(G.events, decl ? i - 1 : i, G.seat).then(r => {
+        let m = Miai.probsK(r);
+        if (decl) {
+          m = new Map(); let tot = 0;
+          (r.top_k || []).filter(t => t.kind === 'reach').forEach(t => { const k = Miai.tileK(t.tile); m.set(k, (m.get(k) || 0) + t.prob); tot += t.prob; });
+          if (tot > 0) for (const [k, v] of m) m.set(k, v / tot * 100);
+        }
+        mdone.set(key, m);
+        return m;
+      });
+      p.catch(() => mcache.delete(key));
+      mcache.set(key, p);
+    }
+    return mcache.get(key);
+  }
+  const mget = (m, k) => { let v = 0, hit = false; for (const [kk, p] of m) if (norm(kk) === norm(k)) { v += p; hit = true; } return hit ? v : null; };
+  function miaiRows(m, real, a, ctx) {
+    const rows = [...m.entries()].reduce((acc, [k, p]) => { const n = norm(k); const f = acc.find(x => norm(x[0]) === n); if (f) f[1] += p; else acc.push([k, p]); return acc; }, [])
+      .filter(([, p]) => p >= 0.05).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    const youIn = rows.some(([k]) => norm(k) === norm(a.k));
+    const row = (k, p, you) => `<div class="nz-cand ${you && !a.ok ? 'you' : ''}"><span class="lab">${labHTML(k, ctx)}${norm(k) === norm(real) ? '<b class="ai">AI</b>' : ''}${you ? '<b class="me">あなた</b>' : ''}</span><span class="pct">${p == null ? '≒0' : p < 0.1 ? '<0.1' : p.toFixed(1)}%</span><span class="bar"><i style="width:${Math.round(p || 0)}%"></i></span></div>`;
+    return rows.map(([k, p]) => row(k, p, norm(k) === norm(a.k))).join('') + (youIn ? '' : row(a.k, mget(m, a.k), true));
+  }
+  function fillMiai(stop, a, ctx) {
+    const box = document.getElementById('nzMiai'); if (!box) return;
+    const p = miaiFor(stop.i); if (!p) { box.innerHTML = '<p class="note">Miai を読み込めませんでした。</p>'; return; }
+    const show = m => {
+      const el = document.getElementById('nzMiai'); if (!el || el.dataset.i !== String(stop.i) || el.dataset.b !== Miai.bot) return;
+      el.innerHTML = miaiRows(m, stop.d[1], a, ctx);
+      const pAI = mget(m, stop.d[1]), pMe = mget(m, a.k);
+      save(s => { if (s.ans[stop.i]) s.ans[stop.i].m = { b: Miai.bot, ai: pAI, me: pMe }; });
+    };
+    const done = mdone.get(mkey(stop.i));
+    if (done) show(done); else p.then(show, err => { const el = document.getElementById('nzMiai'); if (el) el.innerHTML = `<p class="note">Miai の計算に失敗しました：${esc(err.message || err)}</p>`; });
+  }
   /* ---------- 行動の表示名 ---------- */
   function label(k, sc) {
     if (k < 37) return tj(idxTile(k)) + ' を切る';
@@ -225,6 +270,7 @@
     let side = `<div class="nz-card"><p class="nz-tags">${situation(st0)}</p><p class="note">${stop.own ? '盤面の手牌を押して切る牌を選びます。リーチなどはボタンで選びます。' : '鳴くか見送るかをボタンで選びます。'}</p></div>`;
     if (a) side = resHTML(stop, a, ctx);
     paint(stop.i, view, side);
+    if (a) fillMiai(stop, a, ctx); else miaiFor(stop.i);
     $('#nzBox').querySelectorAll('.nz-board [data-k]').forEach(b => b.addEventListener('click', () => { if (!saved().ans[stop.i]) pick(+b.dataset.k); }));
     if (a) bindNext();
   }
@@ -236,8 +282,8 @@
     const row = (k, p, you) => `<div class="nz-cand ${you && !a.ok ? 'you' : ''}"><span class="lab">${labHTML(k, ctx)}${norm(k) === norm(real) ? '<b class="ai">AI</b>' : ''}${you ? '<b class="me">あなた</b>' : ''}</span><span class="pct">${p == null ? '≒0' : p.toFixed(1)}%</span><span class="bar"><i style="width:${Math.round(p || 0)}%"></i></span></div>`;
     return `<div class="nz-card"><p class="verdict ${a.ok ? 'ok' : 'ng'}">${a.ok ? `${esc(G.bot)}と同じ！` : `${esc(G.bot)}は<br>「${esc(label(real, ctx))}」`}</p>
       ${a.ok ? '' : `<p class="note" style="margin:0 0 4px">あなた：${esc(label(a.k, ctx))}</p>`}
-      <p class="note" style="margin:4px 0 2px">参考：Mortal-S42 の確率</p>
-      ${rows.map(([k, p]) => row(k, p, norm(k) === norm(a.k))).join('')}${youIn ? '' : row(a.k, null, true)}
+      <p class="note" style="margin:4px 0 2px">Miai ${window.Miai ? Miai.bot : ''}（${window.Miai ? Miai.BOTS[Miai.bot] : ''}）がそれぞれを選ぶ確率</p>
+      <div id="nzMiai" data-i="${stop.i}" data-b="${window.Miai ? Miai.bot : ''}">${window.Miai && mdone.get(mkey(stop.i)) ? miaiRows(mdone.get(mkey(stop.i)), real, a, ctx) : `<p class="note nz-wait">Miai が計算中…<span class="nz-mst"></span></p>`}</div>
       <button class="btn go" id="nzNext">次へ ▶ <small>(Enter)</small></button></div>`;
   }
 
@@ -443,10 +489,12 @@
     const tags = [`${WJ[x.bakaze]}${x.kyoku}局`, `${x.turn}巡目`, x.oya ? '親' : '子', x.kind === '打牌' ? x.shb : x.kind,
       ...x.rOthers.map(a => `${REL[(a - g.seat + 4) % 4]}リーチ中`)];
     const pr = opts(x.d);
-    const pAI = pr.get(x.d[1]), pMe = [...pr.entries()].find(([kk]) => norm(kk) === norm(x.a.k));
+    const mm = x.a.m;
+    const pAI = mm ? mm.ai : pr.get(x.d[1]), pMeV = mm ? mm.me : ((([...pr.entries()].find(([kk]) => norm(kk) === norm(x.a.k))) || [])[1]);
+    const who = mm ? `Miai ${mm.b}` : 'Mortal';
     return `<li><div class="nz-mtags">${G && IX.games.length > 1 ? `<b>${esc(g.bot)} ${esc(g.d)}</b>` : ''}${tags.map(t => `<span class="${/リーチ中/.test(t) ? 'rtag' : ''}">${esc(t)}</span>`).join('')}</div>
       <div class="nz-mhand">${hand.map(p => T(p, { w: 22 })).join('')}${tsumo ? '<i></i>' + T(tsumo, { w: 22 }) : ''}${x.offer ? `<span class="nz-moff">${esc(REL[x.offer.from])}の打牌 ${T(x.offer.p, { w: 22 })}</span>` : ''}</div>
-      <div class="nz-mcmp"><span class="nz-ai">AI：${labHTML(x.d[1], ctx)}${pAI != null ? `<small>Mortal ${pAI.toFixed(0)}%</small>` : ''}</span><span class="nz-me">あなた：${labHTML(x.a.k, ctx)}${pMe && pMe[1] != null ? `<small>Mortal ${pMe[1].toFixed(0)}%</small>` : ''}</span>
+      <div class="nz-mcmp"><span class="nz-ai">AI：${labHTML(x.d[1], ctx)}${pAI != null ? `<small>${who} ${pAI.toFixed(0)}%</small>` : ''}</span><span class="nz-me">あなた：${labHTML(x.a.k, ctx)}${pMeV != null ? `<small>${who} ${pMeV.toFixed(0)}%</small>` : ''}</span>
       <button class="btn sub" data-go="${k}">盤面で見る</button></div></li>`;
   }
   const backBtn = () => G ? '<button class="btn sub" id="nzBack">盤面に戻る</button>' : '';
@@ -504,6 +552,7 @@
     try { return boardHTML(st, { handHTML: m.handHTML || '', askHTML: m.askHTML || '', banner: m.banner || '' }); } finally { G = keep; }
   };
   window.NZTiles = { T, tj, SORT, meldTiles };
+  window.addEventListener('miaibot', () => { if (G && document.getElementById('nzMiai')) render(); });
   window.nzOpen = nzOpen;
   window.nzSetMode = m => { mode = m; store.set('nzmode', m); if (G) { const i = stops[cur] ? stops[cur].i : 0; stops = buildStops(); let k = stops.findIndex(s => s.i >= i); cur = k < 0 ? 0 : k; render(); } };
 })();

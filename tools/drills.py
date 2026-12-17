@@ -215,7 +215,17 @@ def find_scenes(ev, i, st, seat, names, row, C, gid, bot, out, pending):
     mbest = mortal_idx(row[C['best']])
     turn = st['disc'][seat] + 1
     others_r = [b for b in range(4) if b != seat and st['riichi'][b]]
-    common = {'bot': bot, 'g': gid, 'i': i, 'turn': turn, 'rank': rank_of(st['scores'], seat, st['oya']),
+    s0 = i
+    while s0 > 0 and ev[s0]['type'] != 'start_kyoku':
+        s0 -= 1
+    kev = []
+    for e in ev[s0:i + 1]:
+        if e['type'] == 'start_kyoku':
+            e = dict(e, tehais=[h if k == seat else ['?'] * len(h) for k, h in enumerate(e['tehais'])])
+        elif e['type'] == 'tsumo' and e['actor'] != seat:
+            e = dict(e, pai='?')
+        kev.append(e)
+    common = {'bot': bot, 'g': gid, 'i': i, 'seat': seat, 'ev': kev, 'turn': turn, 'rank': rank_of(st['scores'], seat, st['oya']),
               'oya': st['oya'] == seat, 'hand': sorted(hand[:-1], key=lambda p: (ti(p), p.endswith('r'))), 'tsumo': hand[-1]}
 
     # ---- リーチ判断
@@ -353,6 +363,7 @@ def main():
     ap.add_argument('--scan', type=int, default=60, help='AIごとに読む対局数の上限')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--out', default='data/drills.json')
+    ap.add_argument('--same', action='store_true', help='今の問題と同じ場面のまま、データだけ作り直す')
     args = ap.parse_args()
     rng = random.Random(args.seed)
     trace_ids = set()
@@ -368,6 +379,27 @@ def main():
             pass
 
     questions = []
+    if args.same:
+        prev = json.loads(outp.read_text())['questions']
+        srcs = {b: json.loads((ROOT / p).read_text()) for b, p in BOTS}
+        for q in prev:
+            src = srcs[q['bot']]
+            C = {k: n for n, k in enumerate(src['cols'])}
+            g = next(n for n, x in enumerate(src['games']) if x['id'] == q['gid'])
+            game = src['games'][g]
+            rows = {r[C['i']]: r for r in src['rows'] if r[C['g']] == g and r[C['s']] == game['seat']}
+            ev = load_log(game)
+            got = scan(ev, game['seat'], game['p'], rows, C, g, q['bot'])
+            hit = next((x for x in got[q['kind']] if x['i'] == q['i']), None)
+            if not hit:
+                print('missing', q['id']); questions.append(q); continue
+            hit.pop('g', None)
+            hit.update(gid=q['gid'], date=q['date'], id=q['id'])
+            questions.append(hit)
+        out = {'generated': dt.datetime.utcnow().strftime('%Y-%m-%d'), 'seed': args.seed, 'questions': questions}
+        outp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+        print('rebuilt', len(questions))
+        return
     for bot, src_path in BOTS:
         src = json.loads((ROOT / src_path).read_text())
         C = {k: n for n, k in enumerate(src['cols'])}

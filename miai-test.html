@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><base href="/"><script src="js/miai.js"></script>
+<script>
+window.run = async (id) => {
+  const d = await (await fetch('data/trace/' + id + '.json')).json();
+  const t0 = performance.now();
+  const ev = d.events;
+  let i = ev.findIndex(e => e.type === 'tsumo' && e.actor === d.seat);
+  const r1 = await Miai.evalAt(ev, i, d.seat);
+  const t1 = performance.now();
+  const r2 = await Miai.evalAt(ev, i + 40, d.seat);
+  const t2 = performance.now();
+  return { status: Miai.statusText(), first: t1 - t0, second: t2 - t1, ev: ev[i], r1, e2: ev[i + 40], r2 };
+};
+window.full = async (id) => {
+  const d = await (await fetch('data/trace/' + id + '.json')).json();
+  const t0 = performance.now();
+  const out = await Miai.analyzeGame(d.events, d.seat);
+  const acted = out.filter(r => r && r.acted);
+  return { ms: performance.now() - t0, n: out.length, acted: acted.length, sample: acted.slice(5, 7), reach: acted.filter(r => r.top_k.some(t => t.kind === 'reach')).slice(0, 1) };
+};
+</script>
+<script>
+window.labels = async (id) => {
+  const d = await (await fetch('data/trace/' + id + '.json')).json();
+  const ev = d.events, out = [];
+  for (let i = 1; i < ev.length && out.length < 4; i++) {
+    const e = ev[i];
+    if (e.type === 'reach' && e.actor === d.seat) out.push(await Miai.evalAt(ev, i - 1, d.seat));
+    if ((e.type === 'pon' || e.type === 'chi') && e.actor === d.seat) out.push(await Miai.evalAt(ev, i - 1, d.seat));
+  }
+  return out.map(r => r.top_k.slice(0, 4).map(t => [t.label, t.kind, t.tile, +t.prob.toFixed(3), t.mjai && t.mjai.type]));
+};
+</script>

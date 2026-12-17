@@ -313,6 +313,9 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .nz-tiles button[disabled]{cursor:default}
 .nz-tiles button.cut{transform:translateY(calc(var(--u)*-8))}
 .nz-tiles button.cut svg{filter:drop-shadow(0 0 calc(var(--u)*4) #f6d36b) drop-shadow(0 0 calc(var(--u)*2) #f6d36b)}
+.miai-sw{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.miai-sw::before{content:'Miai';font-weight:700;font-size:.9em;margin-right:2px}
+.miai-sw .chip small{font-size:.75em;margin-left:4px;opacity:.8}
+.nz-wait{margin:4px 0}
 .dr-bar{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.dr-bar .rules-switch{margin:0}
 .dr-facts{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:.92em}
 .dr-stats{margin:2px 0 4px;padding-left:1.2em;font-size:.9em}.dr-stats li{margin:2px 0}
@@ -608,9 +611,9 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p6" role="tabpanel" aria-labelledby="t6">
   <div class="rv-head">
     <h2>AI牌譜なぞり</h2>
-    <p class="note">あなたの手本の Miai B と Laoda の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、参考として Mortal-S42 の候補ごとの確率を出します。進み具合と答えはこのブラウザに保存されます。他家がリーチすると盤面に大きく表示され、終わったあとは「振り返り」で、AIと違う手を選んだ場面を場面別に見直せます。</p>
+    <p class="note">手本の3人（Miai B・Laoda・我做了错饭）の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、最新の Miai がこのブラウザ内で計算した候補ごとの確率を出します（右のボタンで Miai の設定を切り替えられます）。進み具合と答えはこのブラウザに保存されます。他家がリーチすると盤面に大きく表示され、終わったあとは「振り返り」で、AIと違う手を選んだ場面を場面別に見直せます。</p>
     <div class="row" style="gap:8px 18px"><label for="nzMode">止まる場面</label>
-      <select id="nzMode"><option value="all">すべての判断</option><option value="own">自分の手番だけ（鳴きの判断は飛ばす）</option><option value="act">リーチ・鳴き・和了の判断だけ</option><option value="south">南場だけ（すべての判断）</option></select></div>
+      <select id="nzMode"><option value="all">すべての判断</option><option value="own">自分の手番だけ（鳴きの判断は飛ばす）</option><option value="act">リーチ・鳴き・和了の判断だけ</option><option value="south">南場だけ（すべての判断）</option></select><span class="miai-slot" data-miai-switch></span></div>
   </div>
   <ul class="nz-games" id="nzGames"><li class="note">読み込み中…</li></ul>
   <div id="nzBox"></div>
@@ -625,12 +628,13 @@ table.mr td.hi{color:var(--red);font-weight:700}
 </section>
 
 
-<footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。</footer>
+<footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。<br>このサイトの AI 判定には <a href="https://riichi.miai.moe/" target="_blank" rel="noopener">Miai Mahjong by nanomena</a> を使っています。エンジンは <a href="https://github.com/nanomena/mikiri" target="_blank" rel="noopener">Mikiri</a>（MIT ライセンス）、モデルは riichi-4p-2612（<a href="models/MODEL-LICENSE.txt">Miai Model License 1.0</a>、変更なし）です。</footer>
 </div>
 
 <script src="js/miai-review.js?v=20261208b"></script>
 <script src="js/tiles.js"></script>
-<script src="js/trace.js?v=20261210a"></script>
+<script src="js/miai.js?v=20261217a"></script>
+<script src="js/trace.js?v=20261217a"></script>
 <script src="js/drill.js?v=20261210b"></script>
 <script>
 {
