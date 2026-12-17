@@ -1,0 +1,66 @@
+name: Miai をブラウザ用にビルド
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Mikiri のタグ'
+        default: 'v2612'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 'latest'
+      - name: Build Mikiri web SDK
+        run: |
+          git clone --depth 1 --branch "${{ github.event.inputs.tag }}" https://github.com/nanomena/mikiri.git /tmp/mikiri
+          cd /tmp/mikiri/bindings/web
+          npm install --no-save typescript@5.7 @types/node > /dev/null
+          npx tsc -p tsconfig.build.json
+          bash build_wasm.sh
+          ls -la dist wgsl
+      - name: Download model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/models
+          gh release download "${{ github.event.inputs.tag }}" -R nanomena/mikiri -p 'riichi-4p-2612.safetensors' -p 'MODEL-LICENSE.txt' -p 'SHA256SUMS' -D /tmp/models
+          cd /tmp/models && grep 'riichi-4p-2612.safetensors' SHA256SUMS | sha256sum -c -
+      - name: Place files
+        run: |
+          rm -rf vendor/mikiri && mkdir -p vendor/mikiri/dist vendor/mikiri/wgsl models
+          cp /tmp/mikiri/bindings/web/dist/*.js /tmp/mikiri/bindings/web/dist/*.mjs /tmp/mikiri/bindings/web/dist/*.wasm /tmp/mikiri/bindings/web/dist/mikiri.json vendor/mikiri/dist/
+          cp /tmp/mikiri/bindings/web/wgsl/*.wgsl vendor/mikiri/wgsl/
+          cp /tmp/mikiri/LICENSE vendor/mikiri/LICENSE
+          cp /tmp/models/riichi-4p-2612.safetensors /tmp/models/MODEL-LICENSE.txt models/
+          sha=$(sha256sum models/riichi-4p-2612.safetensors | cut -d' ' -f1)
+          cat > models/README.md <<EOT
+          # Miai のモデル
+
+          riichi-4p-2612.safetensors は Miai Mahjong by nanomena（https://riichi.miai.moe/）の四人麻雀モデルです。
+          配布元：https://github.com/nanomena/mikiri/releases/tag/${{ github.event.inputs.tag }}
+          ライセンス：Miai Model License 1.0（MODEL-LICENSE.txt）。モデルは変更していません。
+          SHA-256：$sha
+          EOT
+          sed -i 's/^          //' models/README.md
+          echo "{\"tag\":\"${{ github.event.inputs.tag }}\",\"model\":\"riichi-4p-2612.safetensors\",\"sha256\":\"$sha\"}" > models/miai.json
+          ls -la vendor/mikiri/dist models
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add vendor/mikiri models
+          git diff --cached --quiet && exit 0
+          git commit -m "Miai（Mikiri ${{ github.event.inputs.tag }}）のブラウザ版とモデルを配置"
+          git pull --rebase && git push
