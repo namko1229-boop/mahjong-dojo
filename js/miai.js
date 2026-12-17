@@ -36,8 +36,8 @@
     return e;
   }
 
-  async function client(seat, b) {
-    const key = seat + '|' + b;
+  async function client(seat, b, east) {
+    const key = seat + '|' + b + '|' + (east ? 1 : 0);
     if (pool.has(key)) return pool.get(key);
     while (order.length >= MAX) {
       const old = order.shift();
@@ -49,7 +49,7 @@
       status = { ...status, state: 'loading', error: null }; emit();
       const c = await MikiriClient.create({
         modelUrl: MODEL, wasmUrl: WASM, wgslUrl: WGSL, expectedSha256: SHA, cacheKey: 'miai-4p-2612',
-        seat, bot: b, topK: 8, backend: 'auto',
+        seat, bot: b, eastOnly: !!east, topK: 8, backend: 'auto',
         onDownloadProgress: (loaded, total) => { status = { ...status, state: 'loading', loaded, total }; emit(); },
       });
       status = { ...status, state: 'ready', backend: c.backend }; emit();
@@ -87,7 +87,7 @@
   function analyzeGame(events, seat, onProgress, opt = {}) {
     const b = opt.bot || bot;
     return serial(async () => {
-      const c = await client(seat, b);
+      const c = await client(seat, b, opt.eastOnly);
       await c.resetHand();
       const ev = events.map(e => mask(e, seat));
       const out = await c.analyzeLog(ev, { onProgress: (d, t) => onProgress && onProgress(d, t) });

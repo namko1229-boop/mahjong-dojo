@@ -107,7 +107,7 @@
       L.results = await Miai.analyzeGame(L.events, L.seat, (d, t) => {
         const sec = (Date.now() - t0) / 1000, eta = d ? sec / d * (t - d) : 0;
         st.textContent = `Miai ${Miai.bot} が検討中… ${Math.round(100 * d / t)}%${d > 50 ? `（あと${Math.max(1, Math.round(eta))}秒ほど）` : ''}`;
-      });
+      }, { eastOnly: L.east });
       L.bot = Miai.bot;
       st.textContent = `検討が終わりました（Miai ${Miai.bot}・${Math.round((Date.now() - t0) / 1000)}秒）。`;
       show();
@@ -137,11 +137,15 @@
     out.querySelectorAll('[data-mmk]').forEach(b => b.addEventListener('click', () => { L.viewer.setKyoku(+b.dataset.mmk); const v = document.getElementById('view2'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   }
 
-  window.mmSetLog = function (events, names, viewer) {
+  window.mmSetLog = function (events, names, viewer, seatHint) {
     const nm = (names && names.length === 4 ? names : ['P0', 'P1', 'P2', 'P3']).map((n, k) => n || 'P' + k);
     const prev = store.get('mmname', null);
-    const seat = prev != null && nm.indexOf(prev) >= 0 ? nm.indexOf(prev) : null;
-    L = { events, names: nm, viewer, seat, results: null, bot: null };
+    const seat = seatHint != null && seatHint >= 0 ? seatHint : prev != null && nm.indexOf(prev) >= 0 ? nm.indexOf(prev) : null;
+    // 東風戦かどうか（ルール表記があればそれを、なければ南場がなく東4局で終わっているかで判断）
+    const sg = events.find(e => e.type === 'start_game') || {};
+    const disp = (sg.rule && sg.rule.disp) || '';
+    const east = /東/.test(disp) && !/南/.test(disp) ? true : /南/.test(disp) ? false : !events.some(e => e.type === 'start_kyoku' && e.bakaze !== 'E') && events.some(e => e.type === 'start_kyoku' && e.kyoku === 4);
+    L = { events, names: nm, viewer, seat, results: null, bot: null, east };
     render();
   };
   window.addEventListener('miaibot', () => { if (L && L.results && document.getElementById('mmOut')) { L.results = null; render(); } });

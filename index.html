@@ -372,12 +372,12 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2">
   <div class="felt">
     <h2>自分の牌譜を貼る</h2>
-    <textarea id="mine" placeholder="雀魂の牌譜URL（https://game.mahjongsoul.com/?paipu=…）、天鳳形式のJSON、または MJAI 形式（1行1イベント）"></textarea>
+    <textarea id="mine" placeholder="Miai の検討結果URL（https://riichi.miai.moe/r/…）、雀魂の牌譜URL、天鳳形式のJSON、または MJAI 形式（1行1イベント）"></textarea>
     <div class="row" style="margin-top:10px">
       <input type="file" id="minefile" accept=".json,.jsonl,.gz,.txt">
       <button class="btn go" id="load2">読み込む</button>
     </div>
-    <p class="note" id="minest">天鳳形式・MJAI形式なら、このページの天鳳ビューアで再生し、このブラウザ内の Miai で1手ずつ検討できます。雀魂URLは、下の Miai のサイトで検討するときに使います。</p>
+    <p class="note" id="minest">天鳳形式・MJAI形式、または Miai の検討結果URLなら、このページの天鳳ビューアで再生し、このブラウザ内の Miai で1手ずつ検討できます。雀魂の牌譜URLを貼ると、取り込み方を案内します。</p>
   </div>
   <div class="felt" id="mmBox" hidden style="margin-top:16px"></div>
   <h2 style="margin-top:22px">Miai のサイトで検討する（雀魂URL向け）</h2>
@@ -638,9 +638,9 @@ table.mr td.hi{color:var(--red);font-weight:700}
 
 <script src="js/miai-review.js?v=20261208b"></script>
 <script src="js/tiles.js"></script>
-<script src="js/miai.js?v=20261217a"></script>
+<script src="js/miai.js?v=20261218a"></script>
 <script src="js/tenhou2mjai.js?v=20261217a"></script>
-<script src="js/myreview.js?v=20261217a"></script>
+<script src="js/myreview.js?v=20261218a"></script>
 <script src="js/trace.js?v=20261217a"></script>
 <script src="js/drill.js?v=20261217a"></script>
 <script>
@@ -860,7 +860,20 @@ $('#load2').addEventListener('click',()=>{
   const v=$('#mine').value.trim(),st=$('#minest'),view=$('#view2');view.innerHTML='';
   if(v.length<20000)store.set('mine',v);
   if(!v){st.textContent='牌譜を貼ってください。';return}
-  if(/mahjongsoul|maj-soul|majsoul/i.test(v)&&/paipu=/.test(v)){st.textContent='雀魂の牌譜URLです。下のAIカードから各AIで検討できます（このページでの再生には天鳳形式かMJAI形式が必要です）。';return}
+  if(/mahjongsoul|maj-soul|majsoul/i.test(v)&&/paipu=/.test(v)){
+    st.innerHTML='雀魂の牌譜は、雀魂にログインしないと取り出せないため、このページだけでは読み込めません。<b>Miai のサイトを中継に使います。</b><br>① 下のボタンで URL をコピーして Miai を開き、貼り付けて検討します（1〜2分）。<br>② 終わったら、そのページの URL（https://riichi.miai.moe/r/〜）をここに貼って「読み込む」を押してください。牌譜を取り込み、このページの Miai（A・B・C）で検討できます。';
+    view.innerHTML='<a class="btn go" id="mjsGo" href="https://riichi.miai.moe/" target="_blank" rel="noopener">URLをコピーして Miai を開く</a>';
+    $('#mjsGo').addEventListener('click',()=>copyText(v));return}
+  const rid=/riichi\.miai\.moe/.test(v)?mrId(v):null;
+  if(rid){st.textContent='Miai の検討結果から牌譜を読み込んでいます…';
+    (async()=>{try{const r=await fetch('https://riichi.miai.moe/api/reviews/'+rid);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const rv=j.review||j;
+        if(!rv.events){st.textContent='Miai の検討がまだ終わっていないようです。少し待ってから、もう一度「読み込む」を押してください。';return}
+        const ev=rv.events.map(e=>({...e}));const names=rv.names||(ev.find(e=>e.type==='start_game')||{}).names||[];
+        if(!ev.some(e=>e.type==='start_game'))ev.unshift({type:'start_game',names});
+        st.textContent='Miai の検討結果から牌譜を読み込みました（雀魂・天鳳の牌譜も、この方法で取り込めます）。';
+        const viewer=renderView(view,{text:ev.map(e=>JSON.stringify(e)).join('\n'),names,title:'自分の牌譜',seat:rv.seat});
+        if(window.mmSetLog)mmSetLog(ev,names,viewer,rv.seat);
+      }catch(e){st.textContent='Miai の検討結果を読み込めませんでした（'+e.message+'）。URL を確かめてください。'}})();return}
   if(v.startsWith('{')){let j;try{j=JSON.parse(v);if(!j.log)throw 0}catch(e){st.textContent='JSONとして読めませんでした。';return}
     let conv;try{conv=tenhouToMjai(j)}catch(e){st.textContent='天鳳形式を読み込みました（Miai での検討には変換できませんでした：'+e.message+'）。';
       view.innerHTML=`<div class="board"><iframe title="天鳳ビューア" src="${esc('https://tenhou.net/5/#json='+encodeURIComponent(v))}"></iframe></div>`;return}
