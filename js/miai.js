@@ -31,6 +31,7 @@
   const loadSdk = () => sdk || (sdk = import(SDK));
 
   function mask(e, seat) {
+    if (e.type === 'start_game') return { type: 'start_game', names: e.names };
     if (e.type === 'start_kyoku') return { ...e, tehais: e.tehais.map((h, k) => k === seat ? h : h.map(() => '?')) };
     if (e.type === 'tsumo' && e.actor !== seat) return { ...e, pai: '?' };
     return e;
