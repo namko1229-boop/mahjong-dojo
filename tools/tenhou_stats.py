@@ -153,8 +153,19 @@ DISC = {}
 def games(per: int, days: int):
     """RiichiLab の API から、各アカウントの新しい順の対局を per 局ずつ集める。"""
     out = []
-    for n in NAMES:
-        bid = bot_id(n)
+    for spec in NAMES:
+        # 「表示名=ID@開始..終了」の形なら、ID と期間（UTC の日時、ISO 形式）で絞る
+        n, bid, since, until = spec, None, '', '9999'
+        if '=' in spec:
+            n, rest = spec.split('=', 1)
+            rng = ''
+            if '@' in rest:
+                rest, rng = rest.split('@', 1)
+            bid = int(rest)
+            if rng:
+                since, _, until = rng.partition('..')
+                until = until or '9999'
+        bid = bid if bid is not None else bot_id(n)
         if bid is None:
             print(n, 'のIDが見つからない', flush=True)
             continue
@@ -165,14 +176,18 @@ def games(per: int, days: int):
             if not d or not d.get('games'):
                 break
             off += len(d['games'])
+            stop = bool(since) and all(x['played_at'].replace(' ', 'T') < since for x in d['games'])
             for g in d['games']:
                 if g.get('player_count') != 4 or len(got) >= per:
+                    continue
+                pa = g['played_at'].replace(' ', 'T')
+                if not (since <= pa < until):
                     continue
                 got.append((n, g['game_id'], dt.date.fromisoformat(g['played_at'][:10]), g['seat']))
                 DISC.setdefault(n, [0, 0])
                 DISC[n][0] += 1
                 DISC[n][1] += int(bool(g.get('is_disconnected')))
-            if len(got) >= per:
+            if len(got) >= per or stop:
                 break
         print(n, f'id={bid}', len(got), '局を見つけた', flush=True)
         out += got
@@ -405,7 +420,7 @@ def main():
     S = defaultdict(lambda: defaultdict(float))
     from concurrent.futures import ThreadPoolExecutor
     if args.only:
-        NAMES[:] = [n.strip() for n in args.only.split(',') if n.strip()]
+        NAMES[:] = [n.strip() for n in args.only.split(';' if ';' in args.only else ',') if n.strip()]
     gl = games(args.per, args.days)
     with ThreadPoolExecutor(12) as ex:
         for (bot, gid, d, seat), ev in zip(gl, ex.map(lambda g: load(g[2], g[1]), gl)):
