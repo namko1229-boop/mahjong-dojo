@@ -6,6 +6,9 @@ on:
       ids:
         description: 'ボットIDをカンマ区切りで'
         default: '553,663,573'
+      find:
+        description: '名前で探す（カンマ区切り）'
+        default: ''
 
 jobs:
   status:
@@ -13,3 +16,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/bot_status.py "${{ github.event.inputs.ids }}"
+        env:
+          FIND: ${{ github.event.inputs.find }}
