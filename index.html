@@ -691,14 +691,14 @@ function mjaiToTenhou(text,names){
 }
 
 /* ===== 天鳳ビューアの描画 ===== */
-function renderView(box,{text,names,title,seat}){
+function renderView(box,{text,names,title,seat,link}){
   let conv;try{conv=mjaiToTenhou(text,names)}catch(e){box.innerHTML=`<p class="err">変換できませんでした：${esc(e.message)}</p>`;return}
   conv.json.title=['麻雀AI道場',title||''];
   let ki=-1;
   // 天鳳ビューアは # 以降の変更では読み込み直さないので、局は ?ts= で指定する（読み込み直しになる）
   const fullHash='#json='+encodeURIComponent(JSON.stringify(conv.json));
   const url=(k)=>{const q=[];if(seat>=0)q.push('tw='+seat);if(k>=0)q.push('ts='+k);return 'https://tenhou.net/5/'+(q.length?'?'+q.join('&'):'')+fullHash};
-  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(title||'牌譜')}</h2><a class="btn go" href="${esc(url(-1))}" target="_blank" rel="noopener">天鳳を別タブで開く</a></div>
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(title||'牌譜')}</h2><span class="row" style="gap:6px">${link?'<button class="btn sub" data-short>短いリンクをコピー</button>':''}<a class="btn go" href="${esc(url(-1))}" target="_blank" rel="noopener">天鳳を別タブで開く</a></span></div>
   <div class="ky"><button data-i="-1">全局</button>${conv.summary.map((s,i)=>`<button data-i="${i}" title="${esc(s.out)}">${esc(s.label)}</button>`).join('')}</div>
   <div class="board"><iframe title="天鳳ビューア"></iframe></div>`;
   const kyBox=box.querySelector('.ky'),frame=box.querySelector('iframe'),bd=box.querySelector('.board');
@@ -710,6 +710,9 @@ function renderView(box,{text,names,title,seat}){
   const boardRO=new ResizeObserver(fit);boardRO.observe(bd);addEventListener('resize',fit);fit();
   const draw=()=>{kyBox.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===ki));frame.src=url(ki)};
   kyBox.addEventListener('click',e=>{const b=e.target.closest('button');if(b){ki=+b.dataset.i;draw()}});
+  const sb=box.querySelector('[data-short]');
+  if(sb)sb.addEventListener('click',async()=>{const u=new URL('log.html',location.href);u.searchParams.set('log',link.d.replace(/-/g,'')+'-'+link.id);if(seat>=0)u.searchParams.set('tw',seat);if(ki>=0)u.searchParams.set('ts',ki);
+    try{await navigator.clipboard.writeText(u.href);sb.textContent='コピーしました'}catch(e){prompt('このリンクをコピーしてください',u.href)}setTimeout(()=>{sb.textContent='短いリンクをコピー'},2500)});
   draw();
   return {setKyoku:k=>{ki=k;draw()}};
 }
@@ -754,7 +757,7 @@ async function openGame(g,bot){
     for(const off of[0,-1,1]){const dt=new Date(base);dt.setDate(dt.getDate()+off);const d=ymdLocal(dt).replace(/-/g,'/');let r;try{r=await fetch(LOG(d,g.id))}catch(e){netErr=true;break}if(r.ok){text=await gunzipText(await r.arrayBuffer());break}}
     if(netErr){view.innerHTML=netErrMsg('牌譜');return}
     if(!text)throw new Error('牌譜ファイルが見つかりませんでした（RiichiLab側にまだ保存されていない可能性があります）');
-    const viewer=renderView(view,{text,names:g.p,title:`${bot} の対局（${g.d}）`,seat:g.p.indexOf(bot)});
+    const viewer=renderView(view,{text,names:g.p,title:`${bot} の対局（${g.d}）`,seat:g.p.indexOf(bot),link:{d:g.d,id:g.id}});
     const duo=document.createElement('div');duo.className='duo';const left=document.createElement('div');left.className='duo-l';const right=document.createElement('div');right.className='duo-r';
     duo.append(left,right);view.appendChild(duo);const bd=view.querySelector('.board');if(bd)left.appendChild(bd);
     view.scrollIntoView({behavior:'smooth'});
