@@ -60,10 +60,9 @@ function listHTML(){const S=seen();
   const n=L.length,pages=Math.max(1,Math.ceil(n/PER));if(page>=pages)page=pages-1;
   const part=L.slice(page*PER,page*PER+PER);
   return `<p class="note">${n}半荘${filt.rank?`（${filt.rank}着だけ）`:''}・${page+1}/${pages}ページ</p>
-  <div class="scroll"><table class="cmp mb-list"><thead><tr><th>日時</th><th>席</th><th>着順</th><th>持ち点</th><th>pt</th><th>R</th><th>同卓</th><th></th></tr></thead><tbody>
+  <div class="scroll"><table class="cmp mb-list"><thead><tr><th>日時</th><th></th><th>着順</th><th>持ち点</th><th>pt</th><th>席</th><th>R</th><th>同卓</th></tr></thead><tbody>
   ${part.map(g=>{const s=g.seat;const others=g.names.filter((_,k)=>k!==s);
-    return `<tr class="${S[g.id]?'seen':''}"><td>${esc(g.t)}</td><td>${WIND[s]}家</td><td class="r${g.rank}">${g.rank}着</td><td>${g.final[s].toLocaleString()}</td><td>${g.pts[s]>0?'+':''}${g.pts[s].toFixed(1)}</td><td>${g.rate?Math.round(g.rate):'—'}</td><td class="opp">${others.map(esc).join('・')}</td>
-    <td class="acts"><button class="btn sm go" data-miai="${esc(g.id)}">Miaiで検討</button><a class="btn sm sub" href="https://tenhou.net/0/?log=${esc(g.id)}&tw=${s}" target="_blank" rel="noopener" data-seen="${esc(g.id)}">天鳳で見る</a><button class="btn sm sub" data-copy="${esc(g.id)}" title="Miai Riichi Viewer や Mahjong AI Review に貼れるリンクをコピー">リンク</button></td></tr>`}).join('')}
+    return `<tr class="${S[g.id]?'seen':''}"><td>${esc(g.t.slice(2))}</td><td class="acts"><button class="btn sm go" data-miai="${esc(g.id)}">Miaiで検討</button><a class="btn sm sub" href="https://tenhou.net/0/?log=${esc(g.id)}&tw=${s}" target="_blank" rel="noopener" data-seen="${esc(g.id)}">天鳳で見る</a><button class="btn sm sub" data-copy="${esc(g.id)}" title="Miai Riichi Viewer や Mahjong AI Review に貼れるリンクをコピー">リンク</button></td><td class="r${g.rank}">${g.rank}着</td><td>${g.final[s].toLocaleString()}</td><td>${g.pts[s]>0?'+':''}${g.pts[s].toFixed(1)}</td><td>${WIND[s]}家</td><td>${g.rate?Math.round(g.rate):'—'}</td><td class="opp">${others.map(esc).join('・')}</td></tr>`}).join('')}
   </tbody></table></div>
   <div class="row" style="justify-content:center;gap:8px"><button class="btn sub" id="mbPrev" ${page?'':'disabled'}>◀ 前へ</button><button class="btn sub" id="mbNext" ${page<pages-1?'':'disabled'}>次へ ▶</button></div>`}
 

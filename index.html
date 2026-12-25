@@ -226,7 +226,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .mb-card table.mini{width:100%;border-collapse:collapse;font-size:12.5px}.mb-card table.mini th,.mb-card table.mini td{padding:3px 4px;border-bottom:1px solid #eee;text-align:right}.mb-card table.mini th:first-child{text-align:left;font-weight:500}.mb-card small{color:#888;margin-left:4px}
 .mb-list td{font-size:13px;white-space:nowrap}.mb-list td.opp{white-space:normal;font-size:12px;color:#666;min-width:160px}.mb-list tr.seen td{opacity:.55}
 .mb-list td.r1{color:#1f7a45;font-weight:700}.mb-list td.r4{color:var(--red);font-weight:700}
-.mb-list .acts{display:flex;gap:4px}.btn.sm{padding:4px 8px;font-size:12px;width:auto;min-height:0}
+.mb-list td.acts{white-space:nowrap}.mb-list td.acts>*{margin-right:4px}.btn.sm{padding:4px 8px;font-size:12px;width:auto;min-height:0}
 .mb-rules ol{padding-left:22px}.mb-rules li{margin:6px 0;line-height:1.65}
 .rv-why{background:#fff8e6;border:1px solid #ecd9a8;border-radius:10px;padding:8px 10px;margin:8px 0;color:#3a2f12}.rv-why-h{font-weight:700;margin:0 0 4px;font-size:13.5px}.rv-why ul{margin:0;padding-left:18px}.rv-why li{font-size:13px;line-height:1.6;margin:2px 0}.rv-why li.key{font-weight:600}
 .rv-cands{display:grid;gap:6px;margin:6px 0}
@@ -374,7 +374,42 @@ table.mr td.hi{color:var(--red);font-weight:700}
     <h3 class="mb-h">成績（鳳凰卓の同卓者・あなた・手本AIと比べる）</h3>
     <div id="mbStats"><p class="note">読み込み中…</p></div>
     <h3 class="mb-h" id="mbRulesH">未払いの打ち方の特徴</h3>
-    <div id="mbRules"><p class="note">集計中です。</p></div>
+    <div id="mbRules" class="mb-rules">
+      <p class="note">鳳凰卓の426半荘（4,515局）を、Miai B・我做了错饭と同じ方法で集計しました。（　）内は、鳳凰卓の同卓者（同じ卓の相手3人ぶん）／Miai B／我做了错饭 の値です。</p>
+      <div class="combo"><h3>あなたとの違い（まずここから）</h3>
+      <ul>
+        <li><b>放銃率は 12.5% → 10.5% が目標。</b>和了率はあなた（23.6%）の方が高いくらいなので、和了を減らさずに放銃を2%減らすのが、未払いに近づく一番の近道です。</li>
+        <li><b>リーチは少しだけ減らし、ダマを増やす。</b>局あたりのリーチ率はあなた 20.0%・未払い 18.7%、和了のうちダマはあなた 8.8%・未払い 12.6%。役がある手は、ダマで和了りきる回数が多い打ち手です。</li>
+        <li><b>鳴きも少しだけ減らす。</b>副露率はあなた 33.6%・未払い 30.7%。中盤以降の役牌は、鳴くより安全牌として持つことが多い打ち手です。</li>
+      </ul></div>
+      <div class="combo"><h3>未払いの10の法則</h3>
+      <ol>
+        <li><b>まず放銃しない。</b>放銃率10.4%（13.2／11.5／10.8）。それでいて和了率22.4%（21.0）は同卓者より高く、局収支は＋376点（＋116）。</li>
+        <li><b>リーチは打ちすぎない。</b>他家リーチがない場面で面前聴牌に取れたときのリーチ率は47%（46／53／56）。AIほどリーチせず、鳳凰卓の水準に近い。</li>
+        <li><b>良形のリーチは巡目で減らす。</b>1〜6巡71%、7〜9巡67%、10〜12巡57%、13巡〜30%。</li>
+        <li><b>愚形リーチは序盤だけ。</b>1〜6巡45%（37）、7〜9巡35%、10〜12巡30%、13巡〜はわずか10%（13／14／16）。</li>
+        <li><b>役があればダマ寄り。</b>役あり（断么九・役牌）でドラなしのリーチ率は33%（35／46／52）、ドラ2枚以上は14%。面前ダマの和了は平均7,248点（6,381／6,494）と高く、打点のある手を黙って和了る。</li>
+        <li><b>待ちの枚数で決める。</b>待ちが残り5枚以上ならリーチ56%、3〜4枚なら33%。</li>
+        <li><b>役牌のポンは序盤だけ。</b>1〜6巡83%（79）、7〜9巡59%（63／70／64）、10〜12巡36%（45）、13巡〜28%。中盤以降は鳴かずに安全牌として持つことが多い。</li>
+        <li><b>鳴きは少なめ、鳴くなら早め。</b>副露した局は30.7%（32.7／35.3／33.8）、最初の鳴きは平均6.4巡目（6.7）。面前の1向聴から鳴いたのは9.1%（10.0）。</li>
+        <li><b>孤立牌の切り順。</b>オタ風3.2巡 → 1・9牌3.5 → 役牌4.2 → 2・8牌4.5 → ドラ5.2 → 3〜7牌5.3巡目。</li>
+        <li><b>降りは現物から。</b>他家リーチを受けて手が遠いとき、現物があれば90%は現物、無筋は1.5%（2.2）。現物がなければ字牌51%・筋22%・無筋28%（無筋は同卓者31%）。</li>
+      </ol></div>
+      <div class="combo"><h3>未払いの踏み込んだ癖10（★は同卓者・AIとはっきり違うもの）</h3>
+      <ol>
+        <li>★<b>役牌は生牌から切る。</b>生牌の役牌と、1枚以上見えている役牌が両方浮いているとき、生牌の方を切ったのは47%（20／42／35）。オタ風でも44%（33）。見えている字牌は安全牌として残す。</li>
+        <li>★<b>現物がなければ、筋より字牌。</b>現物がなく、字牌と筋の両方があるとき字牌を選んだのは66%（59／48／53）。</li>
+        <li>★<b>中盤の1向聴で、安全な字牌を1枚抱える。</b>7〜9巡目、誰もリーチしていない面前1向聴で、2枚以上見えている字牌を切らずに残したのは48%（38／45／42）。</li>
+        <li>★<b>オーラスのトップ目は、リーチもしないし押さない。</b>南4局のトップ目で面前聴牌に取れたときのリーチは3.2%（12／25／10）。他家リーチを受けた1向聴で現物以外を切ったのは20%（38／32／29）。</li>
+        <li>★<b>オーラスの2着目はリーチで勝負。</b>南4局の2着目のリーチ率は41%（20／30／26）。3着目の押しも43%（37／32／35）。</li>
+        <li>★<b>中盤はドラそばの孤立牌から払う。</b>7〜9巡目、ドラそばの孤立数牌とそれ以外の孤立数牌があるとき、ドラそばの方を切ったのは47%（27／39／24）。ドラそばの浮き牌に期待しすぎない。</li>
+        <li>★<b>1・9牌のターツは、字牌より先に払う。</b>孤立した字牌と、1・9牌を含むターツ（12・89・13・79）があるとき、ターツの方を払ったのは1〜6巡で6.6%（2.7）、7〜8巡で19%（7.5／8.9／13）。字牌を安全牌として残し、タンヤオに寄せる。</li>
+        <li>★<b>ペンチャンから先に払う。</b>ペンチャンとカンチャンの両方がある2向聴以上の手で、ペンチャンから崩したのは83%（70／72／73）。</li>
+        <li>★<b>愚形リーチは字牌待ち・筋ひっかけを選ぶ。</b>愚形リーチのうち字牌待ちは15%（9／12／13）、筋ひっかけは30%（26／26／25）。出やすい待ちを選んでからリーチする。</li>
+        <li>★<b>槓は控えめ。</b>暗槓できる場面で暗槓したのは11%（14／18／23）、リーチ中でも14%（22／18／43）。大明槓は2.2%（2.8／6.2／5.0）。</li>
+      </ol>
+      <p class="note">ほかに：序盤（1〜6巡）に聴牌に取れる場面で取らなかったのは15%（10）。鳴いたあと10〜13巡目に聴牌に取れる鳴きを実際に鳴いたのは82%（76）。オーラスのラス目のリーチは35%（44）と低いが、29回だけなので参考程度です。「役あり」は断么九と役牌だけで判定しています。</p></div>
+    </div>
     <h3 class="mb-h">全牌譜</h3>
     <div class="row" id="mbFilter" style="gap:8px 16px"></div>
     <div id="mbList"></div>
@@ -667,7 +702,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 
 <script src="js/miai-review.js?v=20261226a"></script>
 <script src="js/rv-explain.js?v=20261226a"></script>
-<script src="js/mibarai.js?v=20261226a"></script>
+<script src="js/mibarai.js?v=20261226b"></script>
 <script src="js/tiles.js"></script>
 <script src="js/miai.js?v=20261218a"></script>
 <script src="js/tenhou2mjai.js?v=20261217a"></script>
