@@ -1,0 +1,40 @@
+name: 天鳳プレイヤーの法則を集計
+
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: '保存フォルダ名'
+        default: 'mibarai'
+      name:
+        description: '天鳳の名前'
+        default: '未払い'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player-rules
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/mjlog2mjai.py "${{ inputs.slug }}" "${{ inputs.name }}"
+      - run: python tools/player_rules.py "${{ inputs.slug }}"
+      - run: python tools/player_extra.py "${{ inputs.slug }}"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/players/${{ inputs.slug }}/*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "天鳳プレイヤーの法則を集計: ${{ inputs.name }}"
+          git pull --rebase
+          git push
