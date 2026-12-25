@@ -218,6 +218,17 @@ table.mr td.hi{color:var(--red);font-weight:700}
 .rv-res{background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px}
 .rv-res .verdict{font-size:18px;font-weight:700;margin:0 0 6px}
 .rv-res .verdict.ok{color:#1f7a45}.rv-res .verdict.ng{color:var(--red)}
+.mb-h{margin:20px 0 8px;font-size:17px}
+.mb-sum{margin:6px 0 0;font-size:14px}
+.mb-cmp th.me,.mb-cmp td.me{background:#fff1d6;font-weight:700}
+.mb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.mb-card{background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px}.mb-card h4{margin:0 0 6px;font-size:14px}
+.mb-card table.mini{width:100%;border-collapse:collapse;font-size:12.5px}.mb-card table.mini th,.mb-card table.mini td{padding:3px 4px;border-bottom:1px solid #eee;text-align:right}.mb-card table.mini th:first-child{text-align:left;font-weight:500}.mb-card small{color:#888;margin-left:4px}
+.mb-list td{font-size:13px;white-space:nowrap}.mb-list td.opp{white-space:normal;font-size:12px;color:#666;min-width:160px}.mb-list tr.seen td{opacity:.55}
+.mb-list td.r1{color:#1f7a45;font-weight:700}.mb-list td.r4{color:var(--red);font-weight:700}
+.mb-list .acts{display:flex;gap:4px}.btn.sm{padding:4px 8px;font-size:12px;width:auto;min-height:0}
+.mb-rules ol{padding-left:22px}.mb-rules li{margin:6px 0;line-height:1.65}
+.rv-why{background:#fff8e6;border:1px solid #ecd9a8;border-radius:10px;padding:8px 10px;margin:8px 0;color:#3a2f12}.rv-why-h{font-weight:700;margin:0 0 4px;font-size:13.5px}.rv-why ul{margin:0;padding-left:18px}.rv-why li{font-size:13px;line-height:1.6;margin:2px 0}.rv-why li.key{font-weight:600}
 .rv-cands{display:grid;gap:6px;margin:6px 0}
 .rv-cand{display:grid;grid-template-columns:minmax(120px,max-content) 1fr 54px;gap:8px;align-items:center;font-size:14px}
 .rv-cand .bar{height:10px;border-radius:5px;background:#e3dccb;overflow:hidden}.rv-cand .bar i{display:block;height:100%;background:#2c7a4b}
@@ -343,7 +354,8 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <p class="lead">強いAIの一打を追いかけ、自分の牌譜を複数のAIで見比べる稽古場（試作版）</p>
 
 <div class="tabs" role="tablist">
-  <button class="tab" role="tab" id="t1" aria-selected="true" aria-controls="p1">① 強いAIの牌譜を追う</button>
+  <button class="tab" role="tab" id="t0" aria-selected="true" aria-controls="p0">◎ 未払いに学ぶ</button>
+  <button class="tab" role="tab" id="t1" aria-selected="false" aria-controls="p1">① 強いAIの牌譜を追う</button>
   <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">② 自分の牌譜をAIで検討</button>
   <button class="tab" role="tab" id="t3" aria-selected="false" aria-controls="p3">③ 打ち筋を比べる</button>
   <button class="tab" role="tab" id="t4" aria-selected="false" aria-controls="p4">④ Miai・Mortalと比べる</button>
@@ -352,7 +364,24 @@ table.mr td.hi{color:var(--red);font-weight:700}
   <button class="tab" role="tab" id="t7" aria-selected="false" aria-controls="p7">⑦ 判断ドリル</button>
 </div>
 
-<section class="panel on" id="p1" role="tabpanel" aria-labelledby="t1">
+<section class="panel on" id="p0" role="tabpanel" aria-labelledby="t0">
+  <div class="rv-head">
+    <h2>未払い（天鳳・鳳凰卓）に学ぶ</h2>
+    <p class="note">天鳳の鳳凰卓で打っている「未払い」の、牌譜が公開されている四麻の半荘をすべて集めました。一覧の「Miaiで検討」を押すと②に読み込み、この半荘を天鳳ふうの盤面で再生しながら、このブラウザ内の Miai で1手ずつ検討できます。「天鳳で見る」は天鳳の牌譜ビューアで未払いの席から開きます。「リンク」でコピーした天鳳のリンクは、Miai Riichi Viewer や Mahjong AI Review にもそのまま貼れます。見た半荘は色が薄くなります（このブラウザに保存）。</p>
+    <div id="mbHead"></div>
+  </div>
+  <div id="mbBox">
+    <h3 class="mb-h">成績（鳳凰卓の同卓者・あなた・手本AIと比べる）</h3>
+    <div id="mbStats"><p class="note">読み込み中…</p></div>
+    <h3 class="mb-h" id="mbRulesH">未払いの打ち方の特徴</h3>
+    <div id="mbRules"><p class="note">集計中です。</p></div>
+    <h3 class="mb-h">全牌譜</h3>
+    <div class="row" id="mbFilter" style="gap:8px 16px"></div>
+    <div id="mbList"></div>
+  </div>
+</section>
+
+<section class="panel" id="p1" role="tabpanel" aria-labelledby="t1">
   <div class="felt">
     <h2>AIを選ぶ</h2>
     <div class="chips" id="bots"></div>
@@ -415,7 +444,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p4" role="tabpanel" aria-labelledby="t4">
   <div class="felt">
     <h2>Mortal との乖離を調べる</h2>
-    <div class="rules-switch" role="group" aria-label="法則を見るAI"><button class="chip" data-r="miai" aria-pressed="true">Miai B の法則</button><button class="chip" data-r="laoda" aria-pressed="false">Laoda の法則</button><button class="chip" data-r="wozuo" aria-pressed="false">我做了错饭 の法則</button></div>
+    <div class="rules-switch" role="group" aria-label="法則を見るAI"><button class="chip" data-r="miai" aria-pressed="true">Miai B の法則</button><button class="chip" data-r="laoda" aria-pressed="false" hidden>Laoda の法則</button><button class="chip" data-r="wozuo" aria-pressed="false">我做了错饭 の法則</button></div>
     <div class="combo rules-miai" id="rulesbox">
       <h3>Miai B から学ぶ10の法則</h3>
       <p class="note">Miai B の500対局（5,265局）を集計し、同じ卓の相手ボット（15,795局分）と、同じ場面で Mortal-S42 が勧めた手とも比べて、人が真似しやすい形にまとめました。数字は Miai B の実際の割合です。</p>
@@ -616,7 +645,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p6" role="tabpanel" aria-labelledby="t6">
   <div class="rv-head">
     <h2>AI牌譜なぞり</h2>
-    <p class="note">手本の3人（Miai B・Laoda・我做了错饭）の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、最新の Miai がこのブラウザ内で計算した候補ごとの確率を出します（右のボタンで Miai の設定を切り替えられます）。進み具合と答えはこのブラウザに保存されます。他家がリーチすると盤面に大きく表示され、終わったあとは「振り返り」で、AIと違う手を選んだ場面を場面別に見直せます。</p>
+    <p class="note">手本の2人（Miai B・我做了错饭）の半荘（各5半荘、1〜4着を含む）を、そのAIの席から一局ずつ進めます。AIが判断する場面で止まるので、先に自分で選んでから答えを見てください。答え合わせでは、AIが実際に選んだ手と、最新の Miai がこのブラウザ内で計算した候補ごとの確率を出します（右のボタンで Miai の設定を切り替えられます）。進み具合と答えはこのブラウザに保存されます。他家がリーチすると盤面に大きく表示され、終わったあとは「振り返り」で、AIと違う手を選んだ場面を場面別に見直せます。</p>
     <div class="row" style="gap:8px 18px"><label for="nzMode">止まる場面</label>
       <select id="nzMode"><option value="all">すべての判断</option><option value="own">自分の手番だけ（鳴きの判断は飛ばす）</option><option value="act">リーチ・鳴き・和了の判断だけ</option><option value="south">南場だけ（すべての判断）</option></select><span class="miai-slot" data-miai-switch></span></div>
   </div>
@@ -627,7 +656,7 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <section class="panel" id="p7" role="tabpanel" aria-labelledby="t7">
   <div class="rv-head">
     <h2>判断ドリル</h2>
-    <p class="note">手本の3人（Miai B・Laoda・我做了错饭）の対局から、判断が分かれやすい場面だけを抜き出して出題します。⑥のなぞりに入っていない半荘から作っています。「リーチ判断」は面前で聴牌したときにリーチかダマか、「押し引き」は他家リーチを受けた1向聴・聴牌の手で何を切るかを選びます。答え合わせでは、そのAIの実際の選択、最新の Miai がこのブラウザ内で計算した確率（A・B・Cの設定を切り替えられます）、500半荘の集計での似た場面の傾向、リーチ者の手牌と局の結果を出します。答えたあとは手牌の牌を押すと、その牌を切ったときの Miai の評価が見られます。答えはこのブラウザに保存されます。</p>
+    <p class="note">手本の2人（Miai B・我做了错饭）の対局から、判断が分かれやすい場面だけを抜き出して出題します。⑥のなぞりに入っていない半荘から作っています。「リーチ判断」は面前で聴牌したときにリーチかダマか、「押し引き」は他家リーチを受けた1向聴・聴牌の手で何を切るかを選びます。答え合わせでは、そのAIの実際の選択、最新の Miai がこのブラウザ内で計算した確率（A・B・Cの設定を切り替えられます）、500半荘の集計での似た場面の傾向、リーチ者の手牌と局の結果を出します。答えたあとは手牌の牌を押すと、その牌を切ったときの Miai の評価が見られます。答えはこのブラウザに保存されます。</p>
   </div>
   <div id="drBox"><p class="note">読み込み中…</p></div>
 </section>
@@ -636,13 +665,15 @@ table.mr td.hi{color:var(--red);font-weight:700}
 <footer>牌譜の取得と天鳳形式への変換は「RiichiLab→天鳳 自動再生」（tettyan809-dotcom.github.io/riichilab-tenhou）の仕組みを使っています。<br>このサイトの AI 判定には <a href="https://riichi.miai.moe/" target="_blank" rel="noopener">Miai Mahjong by nanomena</a> を使っています。エンジンは <a href="https://github.com/nanomena/mikiri" target="_blank" rel="noopener">Mikiri</a>（MIT ライセンス）、モデルは riichi-4p-2612（<a href="models/MODEL-LICENSE.txt">Miai Model License 1.0</a>、変更なし）です。</footer>
 </div>
 
-<script src="js/miai-review.js?v=20261208b"></script>
+<script src="js/miai-review.js?v=20261226a"></script>
+<script src="js/rv-explain.js?v=20261226a"></script>
+<script src="js/mibarai.js?v=20261226a"></script>
 <script src="js/tiles.js"></script>
 <script src="js/miai.js?v=20261218a"></script>
 <script src="js/tenhou2mjai.js?v=20261217a"></script>
 <script src="js/myreview.js?v=20261218a"></script>
-<script src="js/trace.js?v=20261217a"></script>
-<script src="js/drill.js?v=20261217a"></script>
+<script src="js/trace.js?v=20261226a"></script>
+<script src="js/drill.js?v=20261226a"></script>
 <script>
 {
 /* ===== 共通 ===== */
@@ -657,6 +688,9 @@ const BOTS=[
   {n:'Noob-bot',r:1849,note:'説明欄に「nashout.com - test bot」とある、zero-test2（nashout.com）系のAI。現在も対局中のため、直近の対局を RiichiLab から探します。通算5,029局で4位率17.7%と、ラスの少なさが特徴です（2026年12月6日時点）。'},
   {n:'Laoda',r:1862,note:'あなたの手本アカウントの1つ。5人の比較で放銃率が2番目に低く、オーラスで順位を落とす割合が一番低かったAI。現在も対局中のため、直近の対局を RiichiLab から探します。レートは2026年12月8日時点。'},
   {n:'我做了错饭',r:1973,note:'あなたの手本アカウントの1つ。5人の比較で副露率が低め（33.5%）の面前寄りのAI。直近の対局を RiichiLab から探します。レートは2026年12月9日時点。'}];
+/* 未払い中心に切り替え（2026-12-26）：画面に出すAIは Miai B と 我做了错饭 だけ。データは残してある */
+const KEEP_AI=['Miai B','我做了错饭','PPO+GAE（12/17〜）'];
+for(let k=BOTS.length-1;k>=0;k--)if(!KEEP_AI.includes(BOTS[k].n))BOTS.splice(k,1);
 const ymdLocal=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 async function gunzipText(buf){const u8=new Uint8Array(buf);if(u8[0]===0x1f&&u8[1]===0x8b)return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(u8)}
 
@@ -897,9 +931,10 @@ $('#load2').addEventListener('click',()=>{
   if(v.startsWith('{')){let j;try{j=JSON.parse(v);if(!j.log)throw 0}catch(e){st.textContent='JSONとして読めませんでした。';return}
     let conv;try{conv=tenhouToMjai(j)}catch(e){st.textContent='天鳳形式を読み込みました（Miai での検討には変換できませんでした：'+e.message+'）。';
       view.innerHTML=`<div class="board"><iframe title="天鳳ビューア" src="${esc('https://tenhou.net/5/#json='+encodeURIComponent(v))}"></iframe></div>`;return}
-    st.textContent='天鳳形式を読み込みました。下の「Miai でこの牌譜を検討する」で検討できます。';
-    const viewer=renderView(view,{text:conv.events.map(e=>JSON.stringify(e)).join('\n'),names:conv.names,title:'自分の牌譜'});
-    if(window.mmSetLog)mmSetLog(conv.events,conv.names,viewer);return}
+    const hint=window.mbSeatHint!=null?window.mbSeatHint:undefined;window.mbSeatHint=null;
+    st.textContent=hint!=null?'未払いの半荘を読み込みました。下の「Miai でこの牌譜を検討する」で、未払いの席から1手ずつ検討できます。':'天鳳形式を読み込みました。下の「Miai でこの牌譜を検討する」で検討できます。';
+    const viewer=renderView(view,{text:conv.events.map(e=>JSON.stringify(e)).join('\n'),names:conv.names,title:hint!=null?'未払いの牌譜（天鳳・鳳凰卓）':'自分の牌譜',seat:hint});
+    if(window.mmSetLog)mmSetLog(conv.events,conv.names,viewer,hint);return}
   if(/"start_kyoku"/.test(v)){let ev;try{ev=v.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>JSON.parse(l))}catch(e){st.textContent='MJAI形式として読めませんでした。';return}
     const sg=ev.find(e=>e.type==='start_game');const names=(sg&&sg.names)||[];
     st.textContent='MJAI形式を読み込みました。下の「Miai でこの牌譜を検討する」で検討できます。';
@@ -1200,9 +1235,9 @@ const mrReady=mrLoad();
     ['役',['一発率','染め率','三色率','断么率','全帯率','対子率','七対率','平和率']],['ドラ',['平均赤','平均裏','平均ドラ']],
     ['他',['鳴き防御','アガリ放銃差','アガリ放銃度差','局収支','嶺上率']]];
   const NUM=new Set(['流局平得','平順','安定段位','アガリ平得','副露アガリ平得','アガリ度','アガリ巡目','アガリ平均供託','放銃平得','放銃度','平均赤','平均裏','平均ドラ','アガリ放銃度差','局収支','平均槓']);
-  const COL={'Miai B':'#2c7a4b','Noob-bot':'#1d4c97','Tensei':'#d0802a','Laoda':'#b33a6b','我做了错饭':'#2a8f9a','zero-test2':'#8a5cc2','PPO+GAE（12/17〜）':'#0f6f78','Mushin':'#6b4fa0'};
-  const bots=['Miai B','Noob-bot','Tensei','Laoda','我做了错饭','PPO+GAE（12/17〜）','Mushin'].filter(b=>D.bots[b]);
-  const SHORT={'zero-test2':'zero','Noob-bot':'Noob','我做了错饭':'我做(旧)','PPO+GAE（12/17〜）':'PPO新'};
+  const COL={'未払い':'#c0392b','未払い・同卓':'#8a8a8a','Miai B':'#2c7a4b','Noob-bot':'#1d4c97','Tensei':'#d0802a','Laoda':'#b33a6b','我做了错饭':'#2a8f9a','zero-test2':'#8a5cc2','PPO+GAE（12/17〜）':'#0f6f78','Mushin':'#6b4fa0'};
+  const bots=['未払い','未払い・同卓','Miai B','我做了错饭','PPO+GAE（12/17〜）'].filter(b=>D.bots[b]);
+  const SHORT={'未払い・同卓':'同卓者','zero-test2':'zero','Noob-bot':'Noob','我做了错饭':'我做(旧)','PPO+GAE（12/17〜）':'PPO新'};
   const fmt=(k,v)=>v==null?'—':NUM.has(k)?(Math.abs(v)>=100?Math.round(v).toLocaleString():v.toFixed(k==='平順'||k.startsWith('平均')?3:2)):(v*100).toFixed(v<.01?2:1)+'%';
   const card=k=>{const rows=bots.map(b=>({n:b,v:k==='鳴き防御'&&D.bots[b][k]==null?D.bots[b]['副露率']-D.bots[b]['放銃率']:D.bots[b][k]}));
     const mx=Math.max(...rows.map(r=>Math.abs(r.v||0)))||1;
@@ -1211,7 +1246,7 @@ const mrReady=mrLoad();
       ${rows.map(r=>`<div class="ts-r"><span class="n" style="color:${COL[r.n]}">${esc(SHORT[r.n]||r.n)}</span><span class="b"><i style="width:${Math.round(Math.abs(r.v||0)/mx*100)}%;background:${COL[r.n]}"></i></span><span class="v">${fmt(k,r.v)}</span></div>`).join('')}</div>`};
   const g=b=>D.bots[b];
   box.innerHTML=`<div class="ts-head"><h2>天鳳ふうの成績表（参考にしているアカウント）</h2><span class="note" style="margin:0">集計日 ${esc((D.generated||'').slice(0,10))}</span></div>
-    <p class="note">RiichiLab の各アカウントの全対局（${bots.map(b=>`${esc(b)} ${g(b).games}半荘`).join('・')}）から、天鳳の成績サイトと同じ項目・並びで集計しました。「PPO+GAE」は 我做了错饭 のアカウントが名前を変え、12月17日から新しいモデルで打っているものです（我做(旧)＝〜12月5日の旧モデル、PPO新＝12月17日以降）。Mushin は最新2000半荘です。</p>
+    <p class="note">未払いは天鳳・鳳凰卓の牌譜（「同卓者」は同じ卓の相手3人ぶん）、ほかは RiichiLab の各アカウントの全対局（${bots.map(b=>`${esc(b)} ${g(b).games}半荘`).join('・')}）から、天鳳の成績サイトと同じ項目・並びで集計しました。「PPO+GAE」は 我做了错饭 のアカウントが名前を変え、12月17日から新しいモデルで打っているものです（我做(旧)＝〜12月5日の旧モデル、PPO新＝12月17日以降）。Mushin は最新2000半荘です。</p>
     <div class="ts-legend">${bots.map(n=>`<span><i style="background:${COL[n]}"></i>${esc(n)}</span>`).join('')}</div>
     ${CATS.map(([c,ks])=>`<div class="ts-cat">${esc(c)}</div><div class="ts-grid">${ks.map(card).join('')}</div>`).join('')}
     <details style="margin-top:8px"><summary class="note">集計のしかた</summary><p class="note">率は「局あたり」（副露・アガリ・放銃・リーチ）、「半荘あたり」（順位・飛び）、「和了あたり」（ツモ・ダマ・役・ドラ・赤）、「リーチ和了あたり」（一発・裏）です。平均ドラは表ドラ・赤・裏をすべて合わせた和了1回あたりの枚数です。嶺上率は和了のうち嶺上開花の割合として出していますが、天鳳の成績サイトとは定義が違うかもしれません。アガリ平得は本場・供託を除いた点数で、供託と本場の分はアガリ平均供託に分けています。安定段位は天鳳の鳳凰卓（東南戦）の式（(6×トップ率＋3×2着率)÷ラス率−2）です。AL逆転率はオーラス開始時に2〜4位だった半荘で順位を上げた割合、AL逆転され率は1〜3位だった半荘で順位を下げた割合です。役は和了の形から判定しているため、天鳳の集計と少しずれることがあります。鳴き防御は副露率−放銃率、平均槓は1局あたりのカンの回数です。回線切り率は RiichiLab の対局記録にある切断の印から数えています。</p></details>`;
@@ -1275,6 +1310,14 @@ function rvAnswer(k){const sc=rvCur;const agg=rvAgg(sc);const me=agg.find(a=>a.k
   rvAns={k,ok,p:me.p};const S=rvSrs();const c=S[sc.key]||{ivl:0,reps:0,lapses:0};
   if(ok){c.reps++;c.ivl=c.ivl?Math.min(c.ivl*2.5,60):1;c.due=Date.now()+c.ivl*864e5}else{c.lapses++;c.ivl=0;c.due=Date.now()+10*6e4}
   c.last=Date.now();S[sc.key]=c;store.set('rvsrs',S);rvRender()}
+function rvWhy(sc,agg,pk,best,you){if(!window.RvExplain)return '';
+  if(!you&&rvAns&&rvAns.k.startsWith('d:')){const pai=rvAns.k.slice(2);you={k:rvAns.k,p:0,o:{e:{type:'dahai',pai},p:0,label:MiaiReview.tj(pai)}};agg=agg.concat([you])}
+  const blk=(title,key)=>{const L=RvExplain.explain(sc,agg,key,best.k);if(!L.length)return '';
+    return `<div class="rv-why"><p class="rv-why-h">${title}</p><ul>${L.slice(0,4).map(x=>`<li${x.w>=3?' class="key"':''}>${esc(x.t)}</li>`).join('')}</ul></div>`};
+  let h='';
+  if(pk&&pk!==best.k)h+=blk(`なぜ実戦の「${esc((agg.find(a=>a.k===pk)||{o:{label:'?'}}).o.label)}」は悪手なのか`,pk);
+  if(you&&you.k!==best.k&&you.k!==pk)h+=blk(`今回のあなたの答え「${esc(you.o.label)}」について`,you.k);
+  return h?h+'<p class="note" style="margin:2px 0 8px;font-size:11.5px">解説は盤面から計算した向聴数・受け入れ枚数・リーチ者への安全度・ドラなどをもとに自動で作っています。Miai の判断理由そのものではありません。</p>':''}
 function rvLab(a){return a.o.e.type==='dahai'?`${T(a.o.e.pai,{w:22})}<span>${esc(MiaiReview.tj(a.o.e.pai))}</span>`:`<span>${esc(a.o.label)}</span>`}
 function rvShowRes(){const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];const you=agg.find(a=>a.k===rvAns.k);
   const played=sc.opts[sc.played];const pk=played?rvKey(played):'';const pa=agg.find(a=>a.k===pk);
@@ -1283,6 +1326,7 @@ function rvShowRes(){const sc=rvCur;const agg=rvAgg(sc);const best=agg[0];const 
   $('#rvSide').innerHTML=`<div class="nz-card"><p class="verdict ${rvAns.ok?'ok':'ng'}">${rvAns.ok?'正解！ Miai の第一候補と同じです。':'Miai の第一候補とは違います。'}</p>
     ${top.map(a=>`<div class="nz-cand ${a===you&&!rvAns.ok?'you':''}"><span class="lab">${rvLab(a)}${a===best?'<b class="ai">Miai</b>':''}${a===you?'<b class="me">あなた</b>':''}${a===pa?'<b class="me" style="background:#8a6d3b">実戦</b>':''}</span><span class="pct">${(a.p*100).toFixed(1)}%</span><span class="bar"><i style="width:${Math.round(a.p*100)}%"></i></span></div>`).join('')}<div>
     <p class="note" style="margin:4px 0">数字は、その場面で Miai がその手を選ぶ確率です。実戦であなたが選んだのは「${esc(played?played.label:'?')}」（${pa?(pa.p*100).toFixed(1):'0'}%）でした。${rvAns.ok?`次は約${Math.round(S.ivl)}日後に出ます。`:'10分後にもう一度出ます。'}</p>
+    ${rvWhy(sc,agg,pk,best,you)}
     <button class="btn go" id="rvNext">次の問題へ ▶ <small>(Enter)</small></button><a class="btn sub" style="width:100%;margin-top:6px" href="https://riichi.miai.moe/r/${esc(sc.id)}?at=${sc.at}" target="_blank" rel="noopener">Miaiでこの場面を見る</a></div>`;
   $('#rvNext').addEventListener('click',()=>{rvAns=null;rvRender();$('#rvBox').scrollIntoView({behavior:'smooth',block:'start'})});
   $('#rvNext').focus({preventScroll:true});
@@ -1298,8 +1342,9 @@ $('#nzMode').addEventListener('change',e=>{nzSetMode(e.target.value);e.target.bl
 
 /* ===== タブ ===== */
 const tabs=[...document.querySelectorAll('.tab')];
+window.dojoShow=id=>show(id);
 const show=id=>{tabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on);$('#'+t.getAttribute('aria-controls')).classList.toggle('on',on)});if(id==='t5')rvOpen(false);if(id==='t6')nzOpen();if(id==='t7'&&window.drOpen)drOpen()};
-const HASH={t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review',t6:'trace',t7:'drill'};
+const HASH={t0:'mibarai',t1:'ai',t2:'mine',t3:'style',t4:'mortal',t5:'review',t6:'trace',t7:'drill'};
 tabs.forEach(t=>t.addEventListener('click',()=>{show(t.id);history.replaceState(null,'','#'+HASH[t.id])}));
 const fromHash=Object.keys(HASH).find(k=>'#'+HASH[k]===location.hash);if(fromHash)show(fromHash);
 }

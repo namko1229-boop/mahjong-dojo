@@ -10,10 +10,10 @@
   const SORT = p => { const b = base(p); const h = HON.indexOf(b); return h >= 0 ? 27 + h : 'mps'.indexOf(b[1]) * 9 + (+b[0]) - 1 + (p.endsWith('r') ? .5 : 0); };
   const REL = ['自分', '下家', '対面', '上家'];
   const WJ = { E: '東', S: '南', W: '西', N: '北' };
-  const SLUG = { 'Miai B': 'miai', 'Laoda': 'laoda', '我做了错饭': 'wozuo' };
+  const SLUG = { 'Miai B': 'miai', '我做了错饭': 'wozuo' };
   const store = window.store || { get: (k, d) => { try { return JSON.parse(localStorage.getItem('dojo-' + k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('dojo-' + k, JSON.stringify(v)); } catch (e) { } } };
 
-  let Q = null, rules = {}, kind = store.get('drkind', 'riichi'), bot = store.get('drbot', 'all'), cur = null, loading = null;
+  let Q = null, rules = {}, kind = store.get('drkind', 'riichi'), bot = (b => b === 'Laoda' ? 'all' : b)(store.get('drbot', 'all')), cur = null, loading = null;
   const ans = () => store.get('drans', {});
   const setAns = (id, v) => { const a = ans(); a[id] = v; store.set('drans', a); };
 
@@ -21,7 +21,7 @@
     if (Q) return;
     if (!loading) loading = (async () => {
       const r = await fetch('data/drills.json?v=' + Date.now());
-      Q = r.ok ? (await r.json()).questions : [];
+      Q = r.ok ? (await r.json()).questions.filter(q => q.bot !== 'Laoda') : [];
       await Promise.all(Object.entries(SLUG).map(async ([b, s]) => { try { const x = await fetch(`data/${s}-rules.json`); if (x.ok) rules[b] = await x.json(); } catch (e) { } }));
     })();
     await loading;

@@ -122,5 +122,5 @@ function scenes(review,id,opt={}){
       opts:d.options.map(o=>({e:o.event,p:o.p,label:actLabel(o.event)})),played:d.played,bad:!!d.bad,matched:!!d.matched,kind:kind(d)})
   }
   return out}
-root.MiaiReview={summarize,handStr,tj,scenes};
+root.MiaiReview={summarize,handStr,tj,scenes,shanten,idx};
 })(typeof window!=='undefined'?window:globalThis);

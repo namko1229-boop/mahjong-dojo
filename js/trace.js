@@ -532,7 +532,7 @@
   let loaded = false;
   async function nzOpen() {
     if (loaded) return; loaded = true;
-    try { IX = await (await fetch('data/trace/index.json')).json(); } catch (e) { $('#nzGames').innerHTML = '<li class="note">対局データを読み込めませんでした。</li>'; return; }
+    try { IX = await (await fetch('data/trace/index.json')).json(); IX.games = IX.games.filter(g => g.bot !== 'Laoda'); } catch (e) { $('#nzGames').innerHTML = '<li class="note">対局データを読み込めませんでした。</li>'; return; }
     mode = store.get('nzmode', 'all'); $('#nzMode').value = mode;
     speed = store.get('nzspeed', -1);
     renderList();
