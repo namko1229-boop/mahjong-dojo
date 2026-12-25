@@ -6,6 +6,9 @@ on:
       only:
         description: 'only these accounts (comma separated), empty = all'
         default: ''
+      local:
+        description: '天鳳の牌譜を集計する時は slug:表示名（例 mibarai:未払い）'
+        default: ''
 
 permissions:
   contents: write
@@ -26,7 +29,14 @@ jobs:
       - name: Install
         run: pip install "mahjong>=1.2,<2"
       - name: Summarize
+        if: github.event.inputs.local == ''
         run: python tools/tenhou_stats.py --only "${{ github.event.inputs.only }}"
+      - name: Summarize local Tenhou logs
+        if: github.event.inputs.local != ''
+        run: |
+          L="${{ github.event.inputs.local }}"
+          python tools/mjlog2mjai.py "${L%%:*}" "${L#*:}"
+          python tools/tenhou_stats.py --local "$L"
       - name: Commit result
         run: |
           git config user.name "github-actions[bot]"

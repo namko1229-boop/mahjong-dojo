@@ -416,8 +416,26 @@ def main():
     ap.add_argument('--per', type=int, default=100000)
     ap.add_argument('--days', type=int, default=420)
     ap.add_argument('--only', default='', help='カンマ区切り。指定したアカウントだけ集計して既存の結果に足す')
+    ap.add_argument('--local', default='', help='slug:表示名。data/players/<slug>/mjai の天鳳牌譜を集計して既存の結果に足す')
     args = ap.parse_args()
     S = defaultdict(lambda: defaultdict(float))
+    if args.local:
+        slug, label = args.local.split(':', 1)
+        for p in sorted((ROOT / 'data/players' / slug / 'mjai').glob('*.json')):
+            g = json.loads(p.read_text())
+            try:
+                analyze(S[label], g['events'], g['seat'])
+                for k in range(4):
+                    if k != g['seat']:
+                        analyze(S[label + '・同卓'], g['events'], k)
+            except Exception as e:
+                print('[skip]', g['id'], e, flush=True)
+        old = json.loads((ROOT / 'data/tenhou-stats.json').read_text())
+        old['bots'][label] = summarize(S[label])
+        old['bots'][label + '・同卓'] = summarize(S[label + '・同卓'])
+        (ROOT / 'data/tenhou-stats.json').write_text(json.dumps(old, ensure_ascii=False, indent=1))
+        print(json.dumps(old['bots'][label], ensure_ascii=False, indent=1))
+        return
     from concurrent.futures import ThreadPoolExecutor
     if args.only:
         NAMES[:] = [n.strip() for n in args.only.split(';' if ';' in args.only else ',') if n.strip()]
