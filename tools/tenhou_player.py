@@ -82,7 +82,7 @@ def fetch_all(name: str, slug: str):
             continue
         players = [g.get(f'player{i}') for i in range(1, 5) if g.get(f'player{i}')]
         pts = [g.get(f'player{i}ptr') for i in range(1, 5) if g.get(f'player{i}')]
-        row = {'id': lid, 't': ts(g).strftime('%Y-%m-%d %H:%M'), 'pn': int(g.get('playernum', 4)),
+        row = {'id': lid, 'url': url, 't': ts(g).strftime('%Y-%m-%d %H:%M'), 'pn': int(g.get('playernum', 4)),
                'len': int(g.get('playlength', 2)), 'sc': g.get('sctype'), 'lv': g.get('playerlevel'),
                'rate': g.get('rate'), 'players': players, 'pts': pts}
         idx.append(row)

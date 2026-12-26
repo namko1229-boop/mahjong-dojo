@@ -62,14 +62,14 @@ function listHTML(){const S=seen();
   return `<p class="note">${n}半荘${filt.rank?`（${filt.rank}着だけ）`:''}・${page+1}/${pages}ページ</p>
   <div class="scroll"><table class="cmp mb-list"><thead><tr><th>日時</th><th></th><th>着順</th><th>持ち点</th><th>pt</th><th>席</th><th>R</th><th>同卓</th></tr></thead><tbody>
   ${part.map(g=>{const s=g.seat;const others=g.names.filter((_,k)=>k!==s);
-    return `<tr class="${S[g.id]?'seen':''}"><td>${esc(g.t.slice(2))}</td><td class="acts"><button class="btn sm go" data-miai="${esc(g.id)}">Miaiで検討</button><a class="btn sm sub" href="https://tenhou.net/0/?log=${esc(g.id)}&tw=${s}" target="_blank" rel="noopener" data-seen="${esc(g.id)}">天鳳で見る</a><button class="btn sm sub" data-copy="${esc(g.id)}" title="Miai Riichi Viewer や Mahjong AI Review に貼れるリンクをコピー">リンク</button></td><td class="r${g.rank}">${g.rank}着</td><td>${g.final[s].toLocaleString()}</td><td>${g.pts[s]>0?'+':''}${g.pts[s].toFixed(1)}</td><td>${WIND[s]}家</td><td>${g.rate?Math.round(g.rate):'—'}</td><td class="opp">${others.map(esc).join('・')}</td></tr>`}).join('')}
+    return `<tr class="${S[g.id]?'seen':''}"><td>${esc(g.t.slice(2))}</td><td class="acts"><button class="btn sm go" data-miai="${esc(g.id)}">Miaiで検討</button><a class="btn sm sub" href="${esc(g.url||`http://tenhou.net/0/?log=${g.id}`)}" target="_blank" rel="noopener" data-seen="${esc(g.id)}">天鳳で見る</a><button class="btn sm sub" data-copy="${esc(g.id)}" title="Miai Riichi Viewer や Mahjong AI Review に貼れるリンクをコピー">リンク</button></td><td class="r${g.rank}">${g.rank}着</td><td>${g.final[s].toLocaleString()}</td><td>${g.pts[s]>0?'+':''}${g.pts[s].toFixed(1)}</td><td>${WIND[s]}家</td><td>${g.rate?Math.round(g.rate):'—'}</td><td class="opp">${others.map(esc).join('・')}</td></tr>`}).join('')}
   </tbody></table></div>
   <div class="row" style="justify-content:center;gap:8px"><button class="btn sub" id="mbPrev" ${page?'':'disabled'}>◀ 前へ</button><button class="btn sub" id="mbNext" ${page<pages-1?'':'disabled'}>次へ ▶</button></div>`}
 
 function bindList(){const box=$('#mbList');
   box.querySelectorAll('[data-miai]').forEach(b=>b.addEventListener('click',()=>openMiai(b.dataset.miai)));
   box.querySelectorAll('[data-seen]').forEach(a=>a.addEventListener('click',()=>{const S=seen();S[a.dataset.seen]=Date.now();store.set('mb-seen',S);setTimeout(renderList,300)}));
-  box.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const g=G.find(x=>x.id===b.dataset.copy);const url=`https://tenhou.net/0/?log=${g.id}&tw=${g.seat}`;
+  box.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const g=G.find(x=>x.id===b.dataset.copy);const url=g.url||`http://tenhou.net/0/?log=${g.id}`;
     try{await navigator.clipboard.writeText(url);b.textContent='コピー済み'}catch(e){prompt('このリンクをコピーしてください',url)}setTimeout(()=>b.textContent='リンク',1500)}));
   const pv=$('#mbPrev'),nx=$('#mbNext');if(pv)pv.addEventListener('click',()=>{page--;renderList()});if(nx)nx.addEventListener('click',()=>{page++;renderList()})}
 function renderList(){$('#mbList').innerHTML=listHTML();bindList()}

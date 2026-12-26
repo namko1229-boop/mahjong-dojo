@@ -197,7 +197,7 @@ def convert_dir(slug: str, player: str):
         rank = order.index(seat) + 1
         (out / f"{g['id']}.json").write_text(json.dumps({'id': g['id'], 'seat': seat, 'names': meta['names'], 'events': ev},
                                                         ensure_ascii=False, separators=(',', ':')))
-        rows.append({'id': g['id'], 't': g['t'], 'seat': seat, 'rank': rank, 'final': fin, 'pts': meta.get('pts'),
+        rows.append({'id': g['id'], 'url': g.get('url'), 't': g['t'], 'seat': seat, 'rank': rank, 'final': fin, 'pts': meta.get('pts'),
                      'names': meta['names'], 'rate': g.get('rate'), 'go': meta.get('go'),
                      'kyoku': sum(1 for e in ev if e['type'] == 'start_kyoku')})
     rows.sort(key=lambda r: r['t'])
