@@ -49,13 +49,13 @@ function explainDiscards(sc,agg,pk,bk){const out=[];const vis=visible(sc);
   const rs=[1,2,3].filter(r=>sc.riichi[r]);
   /* 1. 向聴数 */
   if(uP.s>uB.s)out.push({w:3,t:`「${tj(P)}」を切ると手が後退します（${shTxt(uB.s)}→${shTxt(uP.s)}）。「${tj(B)}」なら${shTxt(uB.s)}のままです。`});
-  else if(uP.s<uB.s)out.push({w:1,t:`「${tj(P)}」切りの方が手は進みます（${shTxt(uP.s)}、「${tj(B)}」切りは${shTxt(uB.s)}）。Miai はあえて手を戻してでも、ほかの理由（下記）を優先しています。`});
+  else if(uP.s<uB.s)out.push({w:1,t:`「${tj(P)}」切りの方が手は進みます（${shTxt(uP.s)}、「${tj(B)}」切りは${shTxt(uB.s)}）。Miai はあえて手を戻してでも、次の点を優先していると考えられます。`,need:1,top:1});
   /* 2. 受け入れ・待ち */
   if(uP.s===uB.s){
     if(uB.s<=0){if(uB.n>uP.n)out.push({w:uB.n-uP.n>=3?3:2,t:`どちらも聴牌ですが、待ちが違います。「${tj(B)}」切りなら ${tileList(uB.tiles)} 待ちで残り${uB.n}枚、「${tj(P)}」切りだと ${tileList(uP.tiles)||'なし'} 待ちで残り${uP.n}枚です。`});
-      else if(uP.n>uB.n)out.push({w:1,t:`待ちの残り枚数は「${tj(P)}」切りの方が多い（${uP.n}枚 対 ${uB.n}枚）ので、Miai は待ちの広さよりほかの点（打点・安全度など）を重く見ています。`})}
+      else if(uP.n>uB.n)out.push({w:1,t:`待ちの残り枚数は「${tj(P)}」切りの方が多い（${uP.n}枚 対 ${uB.n}枚）ので、Miai は待ちの広さより、次の点を重く見ていると考えられます。`,need:1,top:1})}
     else if(uB.n>uP.n){const d=uB.n-uP.n;out.push({w:d>=8?3:d>=4?2:1,t:`どちらも${shTxt(uB.s)}ですが、受け入れ（手が進む牌の残り枚数）が「${tj(B)}」切りなら${uB.n}枚、「${tj(P)}」切りだと${uP.n}枚で、${d}枚少なくなります。「${tj(B)}」切りで増える受け入れ：${tileList(uB.tiles.filter(([k])=>!uP.tiles.some(([j])=>j===k)))||'—'}。`})}
-    else if(uP.n>uB.n)out.push({w:1,t:`受け入れ枚数だけなら「${tj(P)}」切りの方が多い（${uP.n}枚 対 ${uB.n}枚）です。牌効率では悪くない手で、Miai は別の理由で「${tj(B)}」を選んでいます。`});
+    else if(uP.n>uB.n)out.push({w:1,t:`受け入れ枚数だけなら「${tj(P)}」切りの方が多い（${uP.n}枚 対 ${uB.n}枚）です。牌効率では悪くない手で、Miai は次の点から「${tj(B)}」を選んでいると考えられます。`,need:1,top:1});
   }
   /* 3. リーチ者への安全度 */
   for(const r of rs){const sP=safety(sc,r,P),sB=safety(sc,r,B);
@@ -68,7 +68,23 @@ function explainDiscards(sc,agg,pk,bk){const out=[];const vis=visible(sc);
   if(kP>=27&&yakuhaiFor(sc,kP)&&cAll[kP]>=2)out.push({w:2,t:`「${tj(P)}」は役牌の対子です。切ると役（鳴いて和了れる道）がなくなります。`});
   if(kB>=27&&kP<27&&cAll[kB]===1&&!rs.length)out.push({w:1,t:`Miai は孤立した字牌「${tj(B)}」を先に処理して、数牌の「${tj(P)}」を手に残しています。`});
   if(kP>=27&&kB<27&&cAll[kP]===1&&!rs.length&&uP.s===uB.s)out.push({w:1,t:`字牌の「${tj(P)}」を先に切るのは自然に見えますが、Miai はあとで安全牌として使えるよう残し、数牌の「${tj(B)}」を先に切っています。`});
+  /* 「次の点」と書いたのに理由が1つもないとき、もう一段深く調べる */
+  if(out.some(x=>x.need)&&!out.some(x=>!x.need)){
+    const qP=quality(sc,P,vis),qB=quality(sc,B,vis);
+    if(qB.s===qP.s&&qB.q>qP.q*1.1)out.push({w:2,t:`引いたあとの形の良さが違います。手が進む牌を引いたあとの受け入れ（2段先の受け入れ）を合計すると、「${tj(B)}」切りは${Math.round(qB.q)}、「${tj(P)}」切りは${Math.round(qP.q)}です。目先の枚数より、両面などの良い形になりやすい方を残しています。`});
+    const top=sc.scores.every((v,k)=>k===0||sc.scores[0]>=v),last=sc.scores.every((v,k)=>k===0||sc.scores[0]<=v);
+    if(sc.bakaze!=='E'&&(top||last))out.push({w:1,t:`${sc.bakaze==='S'?'南場':'終盤'}の${top?'トップ目':'ラス目'}（${sc.scores[0].toLocaleString()}点）です。${top?'和了の早さより、放銃しにくい形や安全牌を残す価値が上がる':'和了れたときの打点が足りるかどうかが大事になる'}場面です。`});
+    if(!out.some(x=>!x.need))out.push({w:1,t:`盤面から計算できる向聴数・受け入れ・安全度・ドラ・形の良さでは、はっきりした理由が見つかりませんでした。Miai は点数状況（${1+sc.scores.filter((v,k)=>k&&v>sc.scores[0]).length}位・${sc.scores[0].toLocaleString()}点）や、他家の河から読める待ち・打点まで含めて判断しているので、そうした読みの差の可能性があります。`});
+  }
   return out}
+
+/* 2段先の受け入れ：手が進む牌を引いたとき、そのあと最善に切った手の受け入れを、残り枚数で重み付けして合計 */
+function quality(sc,pai,vis){const c=counts(sc.tsumo?[...sc.hand,sc.tsumo]:sc.hand.slice());const k0=ix(pai);if(c[k0]>0)c[k0]--;
+  const m=sc.melds[0].length;const s0=shan(c,m);let q=0;
+  for(let k=0;k<34;k++){const rest=4-vis[k];if(rest<=0)continue;c[k]++;const s1=shan(c,m);
+    if(s1<s0){let best=0;for(let d=0;d<34;d++){if(!c[d])continue;c[d]--;if(shan(c,m)===s1){const u=ukeire(c,m,vis).n;if(u>best)best=u}c[d]++}q+=rest*best}
+    c[k]--}
+  return {s:s0,q}}
 
 function explainAction(sc,agg,pk,bk){const out=[];const vis=visible(sc);
   const P=optOf(agg,pk).o.e,B=optOf(agg,bk).o.e;
@@ -105,7 +121,7 @@ function explain(sc,agg,pk,bk){if(!pk||pk===bk)return [];
   try{L=a.o.e.type==='dahai'&&b.o.e.type==='dahai'?explainDiscards(sc,agg,pk,bk):explainAction(sc,agg,pk,bk)}catch(e){L=[]}
   if(!L.length){const sc0=sc.scores;const rank=1+sc0.filter((s,k)=>k&&s>sc0[0]).length;
     L.push({w:1,t:`向聴数・受け入れ・安全度では大きな差がありません。Miai は${rank}位目（${sc0[0].toLocaleString()}点）という点数状況や、和了ったときの打点まで含めて「${b.o.label}」を選んでいます。`})}
-  L.sort((x,y)=>y.w-x.w);return L}
+  L.sort((x,y)=>(y.top?1:0)-(x.top?1:0)||y.w-x.w);return L}
 
 root.RvExplain={explain,safety,ukeire,visible};
 })(typeof window!=='undefined'?window:globalThis);
