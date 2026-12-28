@@ -28,9 +28,14 @@ jobs:
       - name: Probe
         if: github.event.inputs.probe == 'true'
         run: python tools/bot_games.py "miai-b=553:Miai B" --probe
+      - name: Name mirror
+        if: github.event.inputs.probe != 'true'
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/tettyan809-dotcom/riichilab-tenhou /tmp/rtn
+          cd /tmp/rtn && git sparse-checkout set names
       - name: Build lists
         if: github.event.inputs.probe != 'true'
-        run: python tools/bot_games.py "miai-b=553:Miai B" "wozuo=573:我做了错饭" --days 92
+        run: python tools/bot_games.py "miai-b=553:Miai B" "wozuo=573:我做了错饭/PPO+GAE" --days 92 --mirror /tmp/rtn/names
       - name: Commit
         if: github.event.inputs.probe != 'true'
         run: |

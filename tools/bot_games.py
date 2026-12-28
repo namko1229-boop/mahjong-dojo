@@ -38,11 +38,14 @@ def main():
     ap.add_argument('specs', nargs='+')
     ap.add_argument('--days', type=int, default=92)
     ap.add_argument('--probe', action='store_true')
+    ap.add_argument('--mirror', default='', help='RiichiLab の名前ミラー（names/*.json）のフォルダ。API で届かない古い対局を補う')
     a = ap.parse_args()
     since = (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(days=a.days)).strftime('%Y-%m-%dT%H:%M:%S')
     for spec in a.specs:
         slug, rest = spec.split('=', 1)
         bid, label = rest.split(':', 1)
+        label, *alias = label.split('/')
+        aliases = {label, *alias}
         if a.probe:
             d = api(f'/bots/{bid}/games?limit=2&offset=0')
             print(json.dumps(d, ensure_ascii=False, indent=1)[:3000])
@@ -81,6 +84,31 @@ def main():
                 break
         out = ROOT / 'data/bot-games' / f'{slug}.json'
         out.parent.mkdir(parents=True, exist_ok=True)
+        # API は直近2000局までしか返さないので、前回までの一覧と名前ミラーで古い対局を補う
+        have = {r.split('|')[0] for r in rows}
+        if out.exists():
+            for r in json.loads(out.read_text()).get('rows', []):
+                if r.split('|')[0] not in have and r.split('|')[1] >= since.replace('-', '').replace('T', '').replace(':', ''):
+                    rows.append(r)
+                    have.add(r.split('|')[0])
+        n_mirror = 0
+        if a.mirror:
+            for f in sorted(Path(a.mirror).glob('*.json')):
+                day = f.stem.replace('-', '')
+                if day < since[:10].replace('-', ''):
+                    continue
+                for gid, v in json.loads(f.read_text()).items():
+                    ps = v.split('|')
+                    if gid in have or len(ps) != 4:
+                        continue
+                    seat = next((k for k, n in enumerate(ps) if n in aliases), None)
+                    if seat is None:
+                        continue
+                    rows.append(f'{gid}|{day}000000|{seat}|0|0')
+                    have.add(gid)
+                    n_mirror += 1
+        rows.sort(key=lambda r: r.split('|')[1], reverse=True)
+        print(slug, 'ミラーから', n_mirror, '局を補った', flush=True)
         out.write_text(json.dumps({'bot': label, 'id': int(bid), 'days': a.days, 'updated': dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).isoformat(timespec='seconds') + 'Z',
                                    'v': 2, 'rows': rows}, ensure_ascii=False, separators=(',', ':')))
         print(slug, label, len(rows), '局', flush=True)
