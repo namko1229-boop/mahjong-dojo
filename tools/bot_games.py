@@ -52,11 +52,22 @@ def main():
             continue
         rows = []
         off = 0
+        cur = None
+        seen = set()
         while True:
-            d = api(f'/bots/{bid}/games?limit=100&offset={off}')
+            d = api(f'/bots/{bid}/games?limit=100' + (f'&cursor={cur}' if cur else f'&offset={off}'))
             if not d or not d.get('games'):
                 break
+            new = [g for g in d['games'] if g['game_id'] not in seen]
+            if not new:
+                break
+            seen.update(g['game_id'] for g in new)
             off += len(d['games'])
+            if off >= 2000 and d.get('next_cursor'):
+                cur = d['next_cursor']
+            elif cur and d.get('next_cursor'):
+                cur = d['next_cursor']
+            d['games'] = new
             old = 0
             for g in d['games']:
                 pa = g['played_at'].replace(' ', 'T')
@@ -66,7 +77,7 @@ def main():
                 if g.get('player_count') != 4:
                     continue
                 rows.append(f"{g['game_id']}|{pa[:19].replace('-', '').replace('T', '').replace(':', '')}|{g.get('seat', 0)}|{g.get('rank') or 0}|{g.get('score') or 0}")
-            if old == len(d['games']):
+            if old == len(d['games']) or not d.get('has_more', True):
                 break
         out = ROOT / 'data/bot-games' / f'{slug}.json'
         out.parent.mkdir(parents=True, exist_ok=True)
